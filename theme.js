@@ -31,10 +31,12 @@ window.THEME = {
     perks: { health: ['Tougher suit', n => `+${n} health`], damage: ['Hotter gun', n => `+${n * 100}% gun damage`], reactor: ['Reactor shell', n => `+${n} reactor health`],
       speed: ['Quick boots', n => `+${n * 100}% speed`], coins: ['Pocket money', n => `Start with +${n} coins`], revive: ['Spare suit', n => `+${n} revive per run`] },
     lose: { title: 'Reactor destroyed', down: 'Marine down', body: (n, t, k, d) => `You reached wave ${n} on ${d}, held out for ${t} and stopped ${k} bugs.` },
-    pad: { turret: ['Turret', 'Turret 2', 'Turret 3'], damage: ['Damage', 'Damage 2', 'Damage 3'], carry: ['Carry', 'Carry 2', 'Carry 3'],
-      reactor: ['Reactor', 'Reactor 2', 'Reactor 3'], walls: ['Walls', 'Walls 2', 'Walls 3'] },
-    done: { turret: ['Turret built!', 'Turret level 2!', 'Turret maxed!'], damage: ['More damage!', 'More damage!', 'Damage maxed!'], carry: ['Bigger load!', 'Bigger load!', 'Carry maxed!'],
-      reactor: ['Reactor gun online!', 'Stronger reactor!', 'Reactor maxed!'], walls: ['Walls up!', 'Stronger walls!', 'Walls maxed!'] } },
+    pad: { turret: ['Turret', 'Turret 2', 'Turret 3', 'Choose', 'Turret 5'], damage: ['Damage', 'Damage 2', 'Damage 3', 'Fast fire', 'Double shot', 'Piercing'], carry: ['Carry', 'Carry 2', 'Carry 3', 'Carry 4', 'Carry 5'],
+      reactor: ['Reactor', 'Reactor 2', 'Reactor 3'], walls: ['Walls', 'Walls 2', 'Walls 3', 'Shock walls', 'Shock 2'], drone: ['Drone', 'Fast drone', 'Drone 2'] },
+    done: { turret: ['Turret built!', 'Turret level 2!', 'Turret level 3!', 'Turret level 4!', 'Turret maxed!'], damage: ['More damage!', 'More damage!', 'More damage!', 'Faster fire!', 'Double shot!', 'Piercing shots!'], carry: ['Bigger load!', 'Bigger load!', 'Bigger load!', 'Bigger load!', 'Carry maxed!'],
+      reactor: ['Reactor gun online!', 'Stronger reactor!', 'Reactor maxed!'], walls: ['Walls up!', 'Stronger walls!', 'Stronger walls!', 'Shock walls!', 'Walls maxed!'], drone: ['Drone online!', 'Faster drone!', 'Second drone!'] },
+    kinds: { fast: ['Fast', 'Rapid shots'], long: ['Long range', 'Hard hits from far away'], splash: ['Splash', 'Hits a whole group'] }, airstrike: 'Airstrike', repair: 'Repair', repaired: 'Reactor repaired!',
+    boost: n => 'Boost ' + n, boosted: (type, share, health) => `+${Math.round(share * 100)}% damage` + (type === 'reactor' ? `, +${health} health` : '') },
   // Sound recipes, played by sound.js. Each effect is a few notes: at is when it starts, from and to are pitch in Hz, time is seconds.
   // gap is the shortest time between two of the same effect; vary makes each one slightly different.
   sound: {
@@ -43,6 +45,7 @@ window.THEME = {
       shot: { gap: .08, vary: .1, notes: [{ wave: 'triangle', from: 1250, to: 320, time: .09, vol: .13 }, { wave: 'noise', from: 3200, to: 900, time: .04, vol: .05 }] },
       turret: { gap: .09, vary: .12, notes: [{ wave: 'square', cut: 2200, from: 760, to: 260, time: .09, vol: .06 }] },
       cannon: { gap: .1, vary: .06, notes: [{ wave: 'sawtooth', cut: 1600, from: 520, to: 110, time: .22, vol: .13 }, { wave: 'noise', from: 1400, to: 300, time: .14, vol: .1 }] },
+      boom: { gap: .07, vary: .2, notes: [{ wave: 'noise', filter: 'lowpass', from: 1500, to: 120, time: .32, vol: .22 }, { wave: 'sine', from: 170, to: 50, time: .26, vol: .2 }] },
       squish: { gap: .06, vary: .3, notes: [{ wave: 'noise', from: 1500, to: 350, time: .12, vol: .2, q: 1.6 }, { wave: 'sine', from: 420, to: 130, time: .11, vol: .14 }] },
       pickup: { gap: .04, notes: [{ wave: 'triangle', from: 620, to: 930, time: .07, vol: .13 }] },
       sell: { gap: .05, vary: .06, notes: [{ wave: 'triangle', from: 500, to: 380, time: .06, vol: .15 }] },
@@ -108,10 +111,11 @@ window.THEME = {
     else if (p.type === 'damage') { box(g, -15, -5, 22, 10, 3, C.gun); box(g, -9, 2, 7, 9, 2, C.gun); box(g, 7, -3, 8, 5, 2, C.boltGlow); box(g, -11, -8, 11, 4, 2, C.trim); }
     else if (p.type === 'reactor') { box(g, -10, 2, 20, 9, 3, C.suitDark); oval(g, 0, -4, 10, 10, C.boltGlow); oval(g, -3, -7, 4, 4, '#fff'); }
     else if (p.type === 'walls') { box(g, -12, -8, 24, 14, 0, 'rgba(79,211,255,.55)'); for (const s of [-1, 1]) { box(g, s * 13 - 3, -11, 6, 21, 2, C.suit); oval(g, s * 13, -12, 4, 4, C.boltGlow); } }
+    else if (p.type === 'drone') { g.save(); g.scale(.8, .8); this.drone(g, 0, 0, 0); g.restore(); }
     else for (let i = 0; i < 3; i++) this.scrap(g, 0, 7 - i * 6, 1.05);
     this.coin(g, -13, v + 17, .95); g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = C.cliff;
     g.font = '400 19px "Lilita One",Nunito,sans-serif'; g.strokeText(left, -3, v + 18); g.fillStyle = afford ? '#ffd86b' : C.suit; g.fillText(left, -3, v + 18);
-    g.textAlign = 'center'; g.font = '800 14px Nunito,sans-serif'; g.lineWidth = 4; const s = this.text.pad[p.type][p.level]; g.strokeText(s, 0, v + 35); g.fillStyle = C.suit; g.fillText(s, 0, v + 35);
+    g.textAlign = 'center'; g.font = '800 14px Nunito,sans-serif'; g.lineWidth = 4; const s = (p.type === 'turret' && p.level === 3 && p.kind && this.text.kinds[p.kind][0]) || this.text.pad[p.type][p.level] || this.text.boost(p.boost + 1); g.strokeText(s, 0, v + 35); g.fillStyle = C.suit; g.fillText(s, 0, v + 35);
   },
   crate(g, n, full) {
     oval(g, 6, 5, 21, 8, C.shadow); box(g, -17, -14, 34, 20, 4, '#5a3446'); 
@@ -121,13 +125,15 @@ window.THEME = {
   },
   reach(g, r) { g.strokeStyle = 'rgba(169,236,255,.5)'; g.lineWidth = 3; g.setLineDash([10, 12]); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); g.setLineDash([]); },
   turret(g, p) {
-    const L = p.level, k = p.pop > 0 ? 1 + Math.sin(p.pop * 9) * p.pop * .5 : 1; g.scale(2 - k, k);
+    const L = Math.min(3, p.level), kind = p.level > 3 && p.kind, k = p.pop > 0 ? 1 + Math.sin(p.pop * 9) * p.pop * .5 : 1; g.scale(2 - k, k);
     oval(g, 9, 4, 27, 11, C.shadow);
     for (const s of [-1, 1]) { g.fillStyle = s < 0 ? '#cdb9b4' : '#8d7480'; g.beginPath(); g.moveTo(s * 8, -14); g.lineTo(s * 24, 3); g.lineTo(s * 19, 9); g.lineTo(s * 5, 2); g.fill(); }
     box(g, -13, -28, 26, 34, 7, '#a88f95'); box(g, -13, -28, 17, 34, 7, '#e2d3c6');
-    for (let i = 0; i < L; i++) box(g, -8 + i * 6, -8, 4, 7, 1.5, C.trim);
+    for (let i = 0; i < p.level; i++) box(g, -8 + i * (kind ? 4 : 6), -8, kind ? 3 : 4, 7, 1.5, C.trim);
     const up = Math.sin(p.aim) < -.1, barrel = () => { g.save(); g.translate(0, -36); g.rotate(p.aim); const q = p.kick * 5;
-      for (const y of L === 1 ? [0] : [-5, 5]) { box(g, 6 - q, y - 4, 22 + L * 3, 8, 3, C.gun); box(g, 26 + L * 3 - q, y - 3, 6, 6, 2, C.boltGlow); if (p.kick > .6) oval(g, 38 + L * 3, y, 7, 5, '#fff'); } g.restore(); };
+      if (kind) { const [ys, len, w] = { fast: [[-8, 0, 8], 30, 6], long: [[0], 48, 9], splash: [[0], 26, 18] }[kind];
+        for (const y of ys) { box(g, 6 - q, y - w / 2, len, w, 3, C.gun); box(g, 4 + len - q, y - w / 2, 6, w, 2, kind === 'splash' ? C.trim : C.boltGlow); if (p.kick > .6) oval(g, 14 + len, y, 8, w * .6, '#fff'); } }
+      else for (const y of L === 1 ? [0] : [-5, 5]) { box(g, 6 - q, y - 4, 22 + L * 3, 8, 3, C.gun); box(g, 26 + L * 3 - q, y - 3, 6, 6, 2, C.boltGlow); if (p.kick > .6) oval(g, 38 + L * 3, y, 7, 5, '#fff'); } g.restore(); };
     if (up) barrel();
     oval(g, 0, -34, 15 + L, 13 + L, C.suitDark); oval(g, -2, -36, 13 + L, 11 + L, C.suit);
     if (L > 1) { g.strokeStyle = C.trim; g.lineWidth = 4; g.beginPath(); g.ellipse(0, -33, 14 + L, 6, 0, 0, Math.PI); g.stroke(); }
@@ -175,17 +181,21 @@ window.THEME = {
   },
   // One stretch of wall between two posts. force is 0 to 1, or -1 when that side is down.
   wall(g, a, b, level, force, flash) {
-    const h = 24 + level * 6, c = flash > 0 ? '255,255,255' : '79,211,255';
+    const h = 24 + Math.min(3, level) * 6, c = flash > 0 ? '255,255,255' : level > 3 ? '150,140,255' : '79,211,255';
     if (force >= 0) {
       const o = .16 + force * .26; g.fillStyle = `rgba(${c},${o})`;
       if (a.y === b.y) g.fillRect(a.x, a.y - h, b.x - a.x, h); else g.fillRect(a.x - 4, a.y - h, 8, b.y - a.y + h);
       g.strokeStyle = `rgba(${flash > 0 ? c : '201,246,255'},${.35 + force * .65})`; g.lineWidth = 2 + level * .6; g.beginPath();
       if (a.y === b.y) { g.moveTo(a.x, a.y - h); g.lineTo(b.x, b.y - h); g.moveTo(a.x, a.y - 3); g.lineTo(b.x, b.y - 3); } else { g.moveTo(a.x, a.y - h); g.lineTo(b.x, b.y - h); }
       g.stroke();
+      if (level > 3) { // a spark that jumps around on shock walls
+        g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 6; i++) { const k = i / 6, j = i % 6 ? (Math.random() - .5) * 12 : 0, x = a.x + (b.x - a.x) * k + (a.y === b.y ? 0 : j), y = a.y + (b.y - a.y) * k - h / 2 + (a.y === b.y ? j : 0); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+        g.globalAlpha = .55; g.stroke(); g.globalAlpha = 1;
+      }
     }
   },
   post(g, level, live) {
-    const h = 30 + level * 6; oval(g, 5, 3, 13, 6, C.shadow); box(g, -8, -6, 16, 11, 4, '#8d7480'); box(g, -5, -h, 10, h, 3, '#a88f95'); box(g, -5, -h, 6, h, 3, '#e2d3c6');
+    const h = 30 + Math.min(3, level) * 6; oval(g, 5, 3, 13, 6, C.shadow); box(g, -8, -6, 16, 11, 4, '#8d7480'); box(g, -5, -h, 10, h, 3, '#a88f95'); box(g, -5, -h, 6, h, 3, '#e2d3c6');
     for (let i = 0; i < level; i++) box(g, -5, -12 - i * 8, 10, 3, 0, C.trim);
     oval(g, 0, -h - 2, 6, 6, live ? C.boltGlow : '#6d4560'); if (live) oval(g, -1.5, -h - 4, 2.4, 2.4, '#fff');
   },
@@ -237,6 +247,18 @@ window.THEME = {
     if (!hit) { oval(g, -5, -6 * thin, 8, 2.8, c.shellLit, -.15); g.strokeStyle = c.shellDark; g.lineWidth = 2; g.beginPath(); g.moveTo(-18, 0); g.lineTo(12, 0); g.stroke();
       for (const s of [-1, 1]) { oval(g, 18, s * 4.5, 3.4, 3.4, C.eye); oval(g, 19, s * 4.5, 1.4, 1.8, C.sky); } }
     g.restore();
+  },
+  shade(g) { oval(g, 0, 0, 15, 6, C.shadow); },
+  // A flying collector. load is how many pieces hang under it.
+  drone(g, t, load, id) {
+    const y = Math.sin(t * 5 + id * 2) * 3; for (let i = 0; i < Math.min(4, Math.ceil(load / 3)); i++) this.scrap(g, i % 2 ? 6 : -6, y + 12 + (i > 1 ? 5 : 0), .9);
+    for (const s of [-1, 1]) { box(g, s * 15 - 7, y - 4, 14, 4, 2, C.gun); oval(g, s * 19, y - 8, t ? 12 * Math.abs(Math.sin(t * 40 + s)) + 2 : 11, 2.5, 'rgba(243,234,217,.75)'); }
+    box(g, -12, y - 9, 24, 17, 7, C.suitDark); box(g, -12, y - 9, 19, 16, 7, C.suit); box(g, -12, y + 2, 24, 4, 1, C.trim); oval(g, 0, y - 2, 5, 4, C.gun); oval(g, 0, y - 2, 3, 2.6, C.boltGlow);
+  },
+  // An explosion. k runs from 0 to 1; beam is true for the airstrike.
+  ring(g, r, k, beam) {
+    g.globalAlpha = (1 - k) * .8; if (beam) { g.fillStyle = C.bolt; g.fillRect(-7 * (1 - k), -900, 14 * (1 - k), 900); }
+    oval(g, 0, 0, r * (.4 + k * .6), r * (.4 + k * .6) * .8, 'rgba(255,122,47,.35)'); g.strokeStyle = '#ffd86b'; g.lineWidth = 5 * (1 - k) + 1; g.beginPath(); g.ellipse(0, 0, r * (.4 + k * .6), r * (.4 + k * .6) * .8, 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
   },
   bolt(g, b) {
     g.lineCap = 'round'; const dx = Math.cos(b.dir), dy = Math.sin(b.dir);

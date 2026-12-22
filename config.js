@@ -2,7 +2,7 @@
 window.CONFIG = {
   world: { radius: 800, viewWidth: 420, maxZoom: 1.9 },
   core: { radius: 56, healDelay: 6, healPerSec: 4 },
-  marine: { radius: 15, speed: 165, health: 100, range: 200, fireEvery: 0.3, damage: 1,
+  marine: { radius: 15, speed: 165, health: 100, range: 200,
             boltSpeed: 640, respawn: 3, healDelay: 4, healPerSec: 6 },
   bug: { radius: 15, speed: 72, speedJitter: 16, bite: 9, coreBite: 2, biteEvery: 0.7,
          hunters: 0.35, notice: 95, // share that always chase the marine; the rest go for the reactor unless he is this close
@@ -50,18 +50,32 @@ window.CONFIG = {
   trader: { x: 0, y: 235, radius: 34, pad: { x: 78, y: 243, r: 36 }, handEvery: 0.03, crate: { x: 6, y: 288 }, serveEvery: 0.05, payAfter: 0.2,
             line: 5, wantMin: 2, wantMax: 5, coinsPerScrap: 3, customerSpeed: 220 },
   // Each list below is one entry per level. Marine upgrades start at the first value.
-  turret: { cost: [30, 80, 180], range: [165, 185, 210], fireEvery: [0.6, 0.45, 0.32], damage: [1.5, 2.5, 4], radius: 17, behindPad: 44 },
+  // Turret levels 4 and 5 are one of the kinds, picked by the player; each kind has one entry for level 4 and one for level 5. blast is how far a splash shot reaches.
+  turret: { cost: [30, 80, 180, 300, 500], range: [165, 185, 210], fireEvery: [0.6, 0.45, 0.32], damage: [1.5, 2.5, 4], radius: 17, behindPad: 44,
+            kinds: { fast:   { range: [225, 240], fireEvery: [0.2, 0.14], damage: [5, 7] },
+                     long:   { range: [330, 400], fireEvery: [0.8, 0.7],  damage: [18, 32] },
+                     splash: { range: [215, 235], fireEvery: [0.9, 0.8],  damage: [12, 20], blast: [60, 75] } } },
   // Scrap from a turret's kills goes into the crate beside it. x is towards the reactor, y is up from the pad.
   crate: { x: 44, y: 28, holds: 60, reach: 62, takeEvery: 0.05 },
   // Reactor: health starts at the first value. Its own gun switches on with the first upgrade.
   reactor: { cost: [80, 180, 320], health: [300, 450, 650, 900], range: [350, 375, 400], fireEvery: [1.1, 0.85, 0.65], damage: [2, 3, 5] },
   // Walls: one energy wall per side. Bugs are stopped, the marine and customers walk through. A broken side restarts by itself.
-  walls: { cost: [60, 140, 260], health: [180, 360, 640], left: -252, right: 252, top: -222, bottom: 364, healDelay: 4, healPerSec: 12, restart: 14 },
-  damage: { cost: [40, 100, 200], value: [1, 1.5, 2, 3] },
-  carry: { cost: [25, 60, 120], value: [12, 18, 24, 32] },
+  walls: { cost: [60, 140, 260, 400, 650], health: [180, 360, 640, 900, 1200], shock: [0, 0, 0, 8, 20], // shock is the damage a bug takes each time it bites
+            left: -252, right: 252, top: -222, bottom: 364, healDelay: 4, healPerSec: 12, restart: 14 },
+  // The marine's gun. The last three levels are faster fire, a double shot, and shots that go through bugs (pierce is how many extra bugs one can hit).
+  damage: { cost: [40, 100, 200, 300, 500, 800], value: [1, 1.5, 2, 3, 3, 3, 3], fireEvery: [0.3, 0.3, 0.3, 0.3, 0.2, 0.2, 0.2], shots: [1, 1, 1, 1, 1, 2, 2], pierce: [0, 0, 0, 0, 0, 0, 2] },
+  carry: { cost: [25, 60, 120, 250, 450], value: [12, 18, 24, 32, 40, 50] },
+  // Overcharge: a maxed pad listed here keeps selling boosts without end. cost is the first boost's price, and each one costs grow times the last.
+  // damage is the share of that pad's own damage each boost adds (0.1 is +10%); reactorHealth is added by each reactor boost.
+  overcharge: { cost: { turret: 150, damage: 150, reactor: 120 }, grow: 1.15, damage: 0.1, reactorHealth: 40 },
+  // Collector drones bring loose scrap to the trader. One entry per level: how many fly, how fast, and how many pieces each one holds.
+  drone: { cost: [600, 500, 900], count: [1, 1, 2], speed: [150, 230, 230], holds: [8, 12, 12], reach: 26 },
+  // Emergency buys are buttons on screen from wave `from` on. cost is the first price in a run; each use multiplies it by grow.
+  // The airstrike drops bombs on bugs within range of the marine; damage is a share of a normal bug's health in that wave. repair is a share of full reactor health.
+  emergency: { from: 8, grow: 1.4, airstrike: { cost: 200, bombs: 12, every: 0.09, range: 340, blast: 95, damage: 1.2 }, repair: { cost: 150, share: 0.5 } },
   pads: [ { type: 'turret', x: -160, y: -90 }, { type: 'turret', x: 160, y: -90 }, { type: 'turret', x: -180, y: 75 }, { type: 'turret', x: 180, y: 75 },
           { type: 'damage', x: 198, y: 188 }, { type: 'carry', x: 198, y: 296 },
-          { type: 'reactor', x: 0, y: -160, crate: { x: 48, y: -162 } }, { type: 'walls', x: -98, y: 102 } ],
+          { type: 'reactor', x: 0, y: -160, crate: { x: 48, y: -162 } }, { type: 'walls', x: -98, y: 102 }, { type: 'drone', x: -198, y: 312 } ],
   pad: { r: 30, wait: 0.3, payOver: 1.1 }, // coins only go in while he stands still: pause before they start, then seconds to pay a full price
   respawnBlast: 210
 };
