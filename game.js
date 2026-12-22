@@ -4,7 +4,7 @@ const cv = $('view'), g = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 1, H = 1, S = 1, mode = 'stick', paused = false, last = 0, clock = 0, shake = 0, nextId = 1;
 let m, bugs, bolts, bits, kills, time, spawnIn, started, target = null, best = 0;
-let scrap, carry, coins, line, flying, handIn, lesson, selling = 0; // lesson: 0 move, 1 pick up, 2 sell, 3 build, 4 done
+let scrap, carry, stock, coins, line, flying, handIn, serveIn, lesson, selling = 0; // stock: scrap in the trader's crate; lesson: 0 move, 1 pick up, 2 sell, 3 build, 4 done
 let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, won = false, wave, diff = 'medium', revives = 0, banked = false, meta = { alloy: 0 }; // meta is kept between runs; banked means this run's alloy is paid out; wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
 const P = K.trader, blocks = [{ x: 0, y: 0, r: K.core.radius }, { x: P.x, y: P.y, r: P.radius }];
 const level = type => pads.find(p => p.type === type).level, cap = () => K.carry.value[level('carry')], perk = k => K.perks[k].add * (meta[k] || 0), power = () => K.damage.value[level('damage')] * (1 + perk('damage')), maxHp = () => K.marine.health + perk('health');
@@ -24,7 +24,7 @@ function reset() {
   bugs = [newBug(-105, -190), newBug(120, -215), newBug(15, -265)]; wave.left = waveAt(0).bugs - bugs.length;
   pads = K.pads.map(p => ({ ...p, level: 0, paid: 0, aim: Math.atan2(p.y, p.x), fire: 0, kick: 0, pop: 0, bin: 0 })); takeIn = 0; blocks.length = 2; floats = []; onPad = null;
   core = { hp: coreMax(), hurt: 99 }; revives = K.revives + perk('revive'); banked = false; sides = [0, 1, 2, 3].map(() => ({ hp: 0, hurt: 9, off: 0, flash: 0 })); over = false; $('end').hidden = true;
-  scrap = []; carry = 0; coins = perk('coins'); flying = []; handIn = 0; lesson = 0;
+  scrap = []; carry = 0; stock = 0; coins = perk('coins'); flying = []; handIn = 0; serveIn = 0; lesson = 0;
   line = Array.from({ length: P.line }, (_, i) => ({ ...newCustomer(), ...place(i) }));
   $('downMsg').hidden = true; teach(); hud();
 }
@@ -85,10 +85,13 @@ function economy(dt) {
     if (p) { const c = crate(p); p.bin--; carry++; sfx('pickup', 1, carry / cap() * 9); takeIn = K.crate.takeEvery; fly('scrap', c.x, c.y - 14, null); if (lesson < 2) { lesson = 2; teach(); } }
   }
   if (scrap.length && lesson === 0 && started) { lesson = 1; teach(); }
-  const front = line.find(c => !c.gone), pad = P.pad; handIn -= dt; selling = Math.max(0, selling - dt);
-  if (!m.down && carry && handIn <= 0 && front && !front.moving && front.got < front.want && Math.hypot(m.x - pad.x, (m.y - pad.y) / .72) < pad.r + 6) {
-    handIn = P.handEvery; carry--; front.got++; sfx('sell'); selling = .3; fly('scrap', m.x + m.back * 17, m.y - 27 - carry * 5, { x: front.x + 8, y: front.y - 20 });
-    if (front.got === front.want) front.pay = .42;
+  const front = line.find(c => !c.gone), pad = P.pad; handIn = Math.max(0, handIn - dt); serveIn = Math.max(0, serveIn - dt); selling = Math.max(0, selling - dt);
+  if (!m.down && carry && handIn <= 0 && Math.hypot(m.x - pad.x, (m.y - pad.y) / .72) < pad.r + 6) {
+    handIn = P.handEvery; carry--; stock++; sfx('sell'); fly('scrap', m.x + m.back * 17, m.y - 27 - carry * T.stackGap(carry + 1), { x: P.crate.x, y: P.crate.y - 12 });
+  }
+  if (stock && serveIn <= 0 && front && !front.moving && front.got < front.want) {
+    serveIn = P.serveEvery; stock--; front.got++; selling = .3; fly('scrap', P.crate.x, P.crate.y - 14, { x: front.x + 8, y: front.y - 20 });
+    if (front.got === front.want) front.pay = P.payAfter;
   }
   let i = 0;
   for (const c of line) {
@@ -277,7 +280,7 @@ function render() {
   if (onPad && onPad.type === 'walls') T.plan(g);
   if (onPad && onPad.type === 'reactor') T.reach(g, K.reactor.range[onPad.level]);
   if (onPad && onPad.type === 'turret') at(mount(onPad), () => T.reach(g, K.turret.range[onPad.level]));
-  const list = [{ y: P.y + 12, d: () => at(P, () => T.trader(g, clock, selling > 0)) }, { y: 18, d: () => at({ x: 0, y: 0 }, () => T.core(g, clock, level('reactor'), core.hp <= 0 || core.hurt < .15, pads.find(p => p.type === 'reactor').kick)) }];
+  const list = [{ y: P.y + 12, d: () => at(P, () => T.trader(g, clock, selling > 0)) }, { y: P.crate.y, d: () => at(P.crate, () => T.crate(g, stock, false)) }, { y: 18, d: () => at({ x: 0, y: 0 }, () => T.core(g, clock, level('reactor'), core.hp <= 0 || core.hurt < .15, pads.find(p => p.type === 'reactor').kick)) }];
   const W3 = level('walls');
   if (W3) {
     for (const q of segments) { const s = sides[q.s]; list.push({ y: q.b.y - 1, d: () => T.wall(g, q.a, q.b, W3, s.off > 0 ? -1 : s.hp / wallMax(), s.flash) }); }
@@ -375,11 +378,11 @@ function start(d) {
   try { const s = JSON.parse(load('sd-meta', '{}')); for (const k of ['alloy', ...Object.keys(K.perks)]) meta[k] = Math.max(0, Math.floor(+s?.[k] || 0)); for (const k in K.perks) meta[k] = Math.min(meta[k], K.perks[k].cost.length); } catch {}
   for (const k in SOUND.on) setSound(k, load('sd-' + k, 'on') !== 'off');
   best = +load('sd-best', 0) || 0; setDiff(d?.diff ?? load('sd-diff', 'medium')); reset(); setMode(load('sd-mode', 'stick') === 'tap' ? 'tap' : 'stick');
-  if (d && d.m) { m = d.m; bugs = d.bugs; kills = d.kills; time = d.time; nextId = d.nextId; started = d.started; if (d.line) ({ scrap, carry, coins, line, lesson } = d); if (d.pads) { pads = pads.map((p, i) => ({ ...p, ...d.pads[i], ...K.pads[i] })); for (const p of pads) if (p.type === 'turret' && p.level) block(p); }
+  if (d && d.m) { m = d.m; bugs = d.bugs; kills = d.kills; time = d.time; nextId = d.nextId; started = d.started; if (d.line) { ({ scrap, carry, coins, line, lesson } = d); stock = d.stock || 0; } if (d.pads) { pads = pads.map((p, i) => ({ ...p, ...d.pads[i], ...K.pads[i] })); for (const p of pads) if (p.type === 'turret' && p.level) block(p); }
     if (d.core) ({ core, sides, over } = d); if (d.wave) ({ wave, won, spawnIn } = d); if (d.banked !== undefined) ({ revives, banked } = d); if (over) showEnd(); teach(); $('downMsg').hidden = !m.down; hud(); if (started) pause(true); hud(); }
   if (!started) openStart();
   resize(); requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, coins, line, lesson, pads, core, sides, over, won, wave, spawnIn, diff, revives, banked }));
+window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, stock, coins, line, lesson, pads, core, sides, over, won, wave, spawnIn, diff, revives, banked }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 }
