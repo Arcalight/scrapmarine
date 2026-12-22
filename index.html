@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Scrap Marine</title>
+<meta name="claude:search" content="A sci-fi arcade survival game for phones. You steer a space marine around a glowing reactor on an alien plateau while he fires automatically at teal beetle bugs. Bugs drop scrap metal, which he carries on his back to a robot trader and sells to a line of customers for coins. Standing on pads spends coins on laser turrets, energy walls and upgrades that keep the reactor alive. Move with a thumb joystick, tap to walk, or the keyboard. An early build of a wave defense, auto-shooter game.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f3ead9;--deep:#2a1430;--hot:#ff7a2f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#140b1c;color:var(--ink);font:700 16px/1.4 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+header{position:fixed;inset:0 0 auto;background:linear-gradient(rgba(20,11,28,.85) 55%,transparent);display:flex;gap:12px;align-items:center;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px))}
+.life{flex:1;max-width:260px;display:grid;gap:5px}.bar{display:flex;gap:6px;align-items:center}.bar svg{flex:none}
+.bar i{flex:1;height:18px;padding:4px;border-radius:9px;background:var(--deep)}.bar b{display:block;height:100%;border-radius:5px;background:var(--hot)}#coreHp{background:#4fd3ff}.hit i{background:#c8321f}
+.life+.count{margin-left:auto}.count{display:flex;align-items:center;gap:6px;font:400 22px/1 "Lilita One",Nunito,sans-serif;text-shadow:0 2px 0 var(--deep);white-space:nowrap}
+button{font:inherit;color:var(--ink);background:none;border:0;min-height:48px;border-radius:14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #a9ecff;outline-offset:2px}
+#pause{pointer-events:auto;width:48px;flex:none;background:var(--deep);display:grid;place-items:center}
+#hint,#downMsg{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;pointer-events:none;background:var(--deep);border-radius:16px;padding:12px 20px}
+#hint{top:calc(env(safe-area-inset-top,0px) + 72px)}
+#downMsg{top:26%}#downMsg b{display:block;font:400 32px/1.1 "Lilita One",Nunito,sans-serif}
+#menu,#end{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,11,28,.7)}
+#menu>div,#end>div{width:min(100%,340px);background:var(--deep);border-radius:26px;padding:24px;display:grid;gap:14px}
+h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:#140b1c}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--deep)}
+#resume,#again{background:var(--hot);color:#2a1008;font-weight:800;font-size:18px}#restart{background:#4b2747}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<header>
+  <div class="life">
+    <div class="bar" aria-label="Marine health"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7.5" fill="#f3ead9"/><ellipse cx="9" cy="8.5" rx="5" ry="3.8" fill="#2b4a63"/></svg><i><b id="hp"></b></i></div>
+    <div class="bar" id="coreBar" aria-label="Reactor health"><svg width="16" height="16" aria-hidden="true"><rect x="3" y="10" width="10" height="6" rx="1.5" fill="#f3ead9"/><circle cx="8" cy="6.5" r="6.5" fill="#4fd3ff"/><circle cx="6" cy="4.5" r="2" fill="#fff"/></svg><i><b id="coreHp"></b></i></div>
+  </div>
+  <div class="count" aria-label="Scrap carried"><svg width="22" height="16" aria-hidden="true"><rect x="1" y="3" width="20" height="12" rx="3" fill="#6b7688"/><rect x="1" y="1" width="20" height="11" rx="3" fill="#b9c6d4"/><rect x="4" y="3" width="9" height="3" rx="1.5" fill="#eef5fa"/></svg><span id="carry">0/12</span></div>
+  <div class="count" aria-label="Coins"><svg width="20" height="22" aria-hidden="true"><circle cx="10" cy="12" r="9.5" fill="#b06a12"/><circle cx="10" cy="10" r="9.5" fill="#ffc93d"/><circle cx="8.5" cy="8.5" r="5" fill="#fff0a8"/></svg><span id="coins">0</span></div>
+  <button id="pause" aria-label="Pause and settings"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="5" height="16" rx="2"/><rect x="12" y="2" width="5" height="16" rx="2"/></svg></button>
+</header>
+<div id="hint">Drag your thumb anywhere to move</div>
+<div id="downMsg" hidden><b>Marine down</b>Your scrap is where you fell<br>Back at the reactor in <span id="downIn">3</span></div>
+<div id="menu" hidden><div role="dialog" aria-label="Paused">
+  <h1>Scrap Marine</h1><p>Paused</p><p>Bugs this run: <span id="kills">0</span><br>Most in one run: <span id="best">0</span></p>
+  <div class="seg" role="group" aria-label="Controls"><button id="mStick" aria-pressed="true">Joystick</button><button id="mTap" aria-pressed="false">Tap to walk</button></div>
+  <button id="resume">Keep playing</button><button id="restart">Start over</button>
+</div></div>
+<div id="end" hidden><div role="dialog" aria-label="Reactor destroyed">
+  <h1>Reactor destroyed</h1><p>You held out for <span id="endTime">0:00</span> and stopped <span id="endKills">0</span> bugs.</p>
+  <button id="again">Play again</button>
+</div></div>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

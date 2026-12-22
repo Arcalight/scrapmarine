@@ -1,0 +1,31 @@
+// Every balance number lives here. Distances are world units, times are seconds.
+window.CONFIG = {
+  world: { radius: 800, viewWidth: 420, maxZoom: 1.9 },
+  core: { radius: 56, healDelay: 6, healPerSec: 4 },
+  marine: { radius: 15, speed: 165, health: 100, range: 200, fireEvery: 0.3, damage: 1,
+            boltSpeed: 640, respawn: 3, healDelay: 4, healPerSec: 6 },
+  bug: { radius: 15, speed: 72, speedJitter: 16, health: 3, bite: 9, coreBite: 2, biteEvery: 0.7,
+         hunters: 0.35, notice: 95, // share that always chase the marine; the rest go for the reactor unless he is this close
+         toughenEvery: 100, toughenMax: 5 }, // +1 health per this many seconds,
+  spawn: { startEvery: 1.3, endEvery: 0.6, rampOver: 240, max: 45 },
+  // scrap: chance of a second piece, how close you must be, and how many pieces fit on his back
+  scrap: { extraChance: 0.3, pickup: 80, maxOnGround: 140 },
+  // trader: the pad is where you stand; handEvery is the time per piece handed over
+  trader: { x: 0, y: 235, radius: 34, pad: { x: 78, y: 243, r: 36 }, handEvery: 0.1,
+            line: 5, wantMin: 2, wantMax: 5, coinsPerScrap: 3, customerSpeed: 130 },
+  // Each list below is one entry per level. Marine upgrades start at the first value.
+  turret: { cost: [30, 80, 180], range: [165, 185, 210], fireEvery: [0.6, 0.45, 0.32], damage: [1.5, 2.5, 4], radius: 17, behindPad: 44 },
+  // Scrap from a turret's kills goes into the crate beside it. x is towards the reactor, y is up from the pad.
+  crate: { x: 44, y: 28, holds: 60, reach: 62, takeEvery: 0.05 },
+  // Reactor: health starts at the first value. Its own gun switches on with the first upgrade.
+  reactor: { cost: [80, 180, 320], health: [300, 450, 650, 900], range: [350, 375, 400], fireEvery: [1.1, 0.85, 0.65], damage: [2, 3, 5] },
+  // Walls: one energy wall per side. Bugs are stopped, the marine and customers walk through. A broken side restarts by itself.
+  walls: { cost: [60, 140, 260], health: [180, 360, 640], left: -252, right: 252, top: -222, bottom: 364, healDelay: 4, healPerSec: 12, restart: 14 },
+  damage: { cost: [40, 100, 200], value: [1, 1.5, 2, 3] },
+  carry: { cost: [25, 60, 120], value: [12, 18, 24, 32] },
+  pads: [ { type: 'turret', x: -135, y: -80 }, { type: 'turret', x: 135, y: -80 }, { type: 'turret', x: -150, y: 85 }, { type: 'turret', x: 150, y: 85 },
+          { type: 'damage', x: 160, y: 190 }, { type: 'carry', x: 160, y: 280 },
+          { type: 'reactor', x: 0, y: -160, crate: { x: 48, y: -162 } }, { type: 'walls', x: 76, y: 116 } ],
+  pad: { r: 30, wait: 0.25, payOver: 1.1 }, // pause before coins start to go in, then seconds to pay a full price
+  respawnBlast: 210
+};

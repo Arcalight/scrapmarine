@@ -1,0 +1,45 @@
+# Scrap Marine
+
+A sci-fi wave-defense browser game, made to be played on a phone. Plain HTML canvas and JavaScript: no build step, no dependencies.
+
+BRIEF.md is the original plan. Where it differs from this file, this file is right.
+
+## Files
+
+- `config.js`: every balance number (costs, health, damage, spawn rates, pad positions)
+- `theme.js`: all art, in-game text and colors. Swapping it should be enough for a medieval version.
+- `game.js`: rules, movement, input, camera
+- `index.html`: page, health bars, pause menu, game-over screen
+
+The scripts are ordinary script tags, loaded in the order config, theme, game. `game.js` calls `window.claude?.hot` to keep a run going when it is hosted as a Claude artifact; elsewhere it does nothing.
+
+## Run it
+
+`python3 -m http.server 8000 --bind 0.0.0.0`, then open http://localhost:8000. For a phone on the same Wi-Fi, use the computer's local IP address in place of localhost.
+
+## Done
+
+1. Marine with auto-fire, thumb joystick (default) and tap to walk, bugs, knockdown and respawn
+2. Scrap drops, robot trader with a line of customers, coins
+3. Four turret pads (three levels each), marine damage and carry upgrades
+4. Turret crates: a turret's kills go into the crate beside it, so there is less running around
+5. Walls: one pad raises all four sides, each side has its own health and restarts after breaking. The marine and customers walk through; bugs cannot.
+6. Reactor health and game over. Reactor upgrades add health and a long-range gun.
+
+## Next
+
+- Ten waves with a short break between them and a win screen (bugs currently spawn endlessly and speed up)
+- Fast weak bugs and slow tough bugs
+- Sound, with an on/off toggle
+
+## Ideas, not decided
+
+- A collector drone as a paid upgrade
+- A medieval theme
+
+## Player feedback so far
+
+- Joystick is the control to go with. Marine speed and the pace of upgrades feel good.
+- Running all over the map for scrap was too much; keep the base compact.
+
+Work in small steps and stop after each so it can be played.
