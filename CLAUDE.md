@@ -29,6 +29,7 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 5. Walls: one pad raises all four sides, each side has its own health and restarts after breaking. The marine and customers walk through; bugs cannot.
 6. Reactor health and game over. Reactor upgrades add health and a long-range gun.
 7. Ten waves with a 12-second break between them, a wave counter, and a win screen. Each wave has its own line in `config.js`. An arrow points to the last few bugs when they are off screen.
+8. Easy, medium and hard, picked on the start screen and remembered. Coins only go into a pad while the marine stands still.
 
 ## Next
 
@@ -39,10 +40,13 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 
 - A collector drone as a paid upgrade
 - A medieval theme
+- Roguelike runs: death ends the run, and permanent upgrades carry over between runs, with stronger enemies further on
 
 ## Player feedback so far
 
 - Joystick is the control to go with. Marine speed and the pace of upgrades feel good.
 - Running all over the map for scrap was too much; keep the base compact.
+- Pads were too crowded: walking past them spent coins by accident. Leave a clear path between them.
+- The first version of wave 10 (now hard) felt close to unbeatable.
 
 Work in small steps and stop after each so it can be played.

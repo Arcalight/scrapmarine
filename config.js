@@ -9,6 +9,8 @@ window.CONFIG = {
   },
   // One entry per wave: how many bugs, seconds between them, and health per bug. Clear the last wave to win.
   // rest is the break after a wave is cleared; max is the most bugs alive at once; the first few of wave 1 are already on the map.
+  // Difficulty multiplies the number of bugs and their health in every wave.
+  difficulty: { easy: { bugs: 0.8, health: 0.55 }, medium: { bugs: 0.9, health: 0.8 }, hard: { bugs: 1, health: 1 } },
   waves: { rest: 12, max: 45, list: [
     { bugs: 10, every: 1.3,  health: 3 },
     { bugs: 14, every: 1.2,  health: 3 },
@@ -35,9 +37,9 @@ window.CONFIG = {
   walls: { cost: [60, 140, 260], health: [180, 360, 640], left: -252, right: 252, top: -222, bottom: 364, healDelay: 4, healPerSec: 12, restart: 14 },
   damage: { cost: [40, 100, 200], value: [1, 1.5, 2, 3] },
   carry: { cost: [25, 60, 120], value: [12, 18, 24, 32] },
-  pads: [ { type: 'turret', x: -135, y: -80 }, { type: 'turret', x: 135, y: -80 }, { type: 'turret', x: -150, y: 85 }, { type: 'turret', x: 150, y: 85 },
-          { type: 'damage', x: 160, y: 190 }, { type: 'carry', x: 160, y: 280 },
-          { type: 'reactor', x: 0, y: -160, crate: { x: 48, y: -162 } }, { type: 'walls', x: 76, y: 116 } ],
-  pad: { r: 30, wait: 0.25, payOver: 1.1 }, // pause before coins start to go in, then seconds to pay a full price
+  pads: [ { type: 'turret', x: -160, y: -90 }, { type: 'turret', x: 160, y: -90 }, { type: 'turret', x: -180, y: 75 }, { type: 'turret', x: 180, y: 75 },
+          { type: 'damage', x: 198, y: 188 }, { type: 'carry', x: 198, y: 296 },
+          { type: 'reactor', x: 0, y: -160, crate: { x: 48, y: -162 } }, { type: 'walls', x: -98, y: 102 } ],
+  pad: { r: 30, wait: 0.3, payOver: 1.1 }, // coins only go in while he stands still: pause before they start, then seconds to pay a full price
   respawnBlast: 210
 };

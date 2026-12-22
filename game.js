@@ -5,7 +5,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 1, H = 1, S = 1, mode = 'stick', paused = false, last = 0, clock = 0, shake = 0, nextId = 1;
 let m, bugs, bolts, bits, kills, time, spawnIn, started, target = null, best = 0;
 let scrap, carry, coins, line, flying, handIn, lesson, selling = 0; // lesson: 0 move, 1 pick up, 2 sell, 3 build, 4 done
-let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, won = false, wave; // wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
+let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, won = false, wave, diff = 'medium'; // wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
 const P = K.trader, blocks = [{ x: 0, y: 0, r: K.core.radius }, { x: P.x, y: P.y, r: P.radius }];
 const level = type => pads.find(p => p.type === type).level, cap = () => K.carry.value[level('carry')], power = () => K.damage.value[level('damage')];
 const mount = p => ({ x: p.x, y: p.y - K.turret.behindPad }), price = p => K[p.type].cost[p.level]; // no price means maxed
@@ -15,12 +15,13 @@ const load = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { re
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-const newBug = (x, y) => ({ id: nextId++, x, y, hp: K.waves.list[wave.n].health, dir: Math.atan2(-y, -x), hunter: Math.random() < K.bug.hunters, flash: 0, bite: 0, speed: K.bug.speed + (Math.random() - .5) * 2 * K.bug.speedJitter });
+const waveAt = n => { const w = K.waves.list[n], d = K.difficulty[diff]; return { every: w.every, bugs: Math.round(w.bugs * d.bugs), health: Math.max(1, Math.round(w.health * d.health)) }; };
+const newBug = (x, y) => ({ id: nextId++, x, y, hp: waveAt(wave.n).health, dir: Math.atan2(-y, -x), hunter: Math.random() < K.bug.hunters, flash: 0, bite: 0, speed: K.bug.speed + (Math.random() - .5) * 2 * K.bug.speedJitter });
 const newMarine = () => ({ x: 0, y: 95, hp: K.marine.health, aim: Math.PI / 2, back: -1, fire: 0, kick: 0, walk: 0, moving: false, down: 0, hurt: 9 });
 function reset() {
   m = newMarine(); bolts = []; bits = []; kills = 0; time = 0; spawnIn = 1; started = false; target = null;
   wave = { n: 0, left: 0, rest: 0, t: 0 }; won = false;
-  bugs = [newBug(-105, -190), newBug(120, -215), newBug(15, -265)]; wave.left = K.waves.list[0].bugs - bugs.length;
+  bugs = [newBug(-105, -190), newBug(120, -215), newBug(15, -265)]; wave.left = waveAt(0).bugs - bugs.length;
   pads = K.pads.map(p => ({ ...p, level: 0, paid: 0, aim: Math.atan2(p.y, p.x), fire: 0, kick: 0, pop: 0, bin: 0 })); takeIn = 0; blocks.length = 2; floats = []; onPad = null;
   core = { hp: K.reactor.health[0], hurt: 99 }; sides = [0, 1, 2, 3].map(() => ({ hp: 0, hurt: 9, off: 0, flash: 0 })); over = false; $('end').hidden = true;
   scrap = []; carry = 0; coins = 0; flying = []; handIn = 0; lesson = 0;
@@ -53,7 +54,7 @@ function build(p) {
 function spend(dt) {
   const p = m.down ? null : pads.find(p => price(p) && Math.hypot(m.x - p.x, (m.y - p.y) / .72) < K.pad.r + 5) || null;
   if (p !== onPad) { onPad = p; onFor = 0; payDebt = 0; }
-  if (!p) return; onFor += dt; if (onFor < K.pad.wait || !coins) return;
+  if (!p) return; if (m.moving) { onFor = 0; return; } onFor += dt; if (onFor < K.pad.wait || !coins) return;
   payDebt += Math.max(28, price(p) / K.pad.payOver) * dt; const n = Math.min(Math.floor(payDebt), coins, price(p) - p.paid);
   if (n > 0) { payDebt -= n; coins -= n; p.paid += n; if (flying.length < 40) fly('coin', m.x, m.y - 24, { x: p.x, y: p.y }); if (p.paid >= price(p)) build(p); }
 }
@@ -158,12 +159,12 @@ function finish(win) {
 }
 function showEnd() {
   const s = Math.floor(time), text = won ? T.text.win : T.text.lose; $('endTitle').textContent = text.title;
-  $('endText').textContent = text.body(wave.n + 1, Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), kills); $('end').hidden = false; $('again').focus();
+  $('endText').textContent = text.body(wave.n + 1, Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), kills, diffName()); $('end').hidden = false; $('again').focus();
 }
 function waves(dt) {
-  if (over) return; const list = K.waves.list, w = list[wave.n]; wave.t += dt;
-  if (wave.rest > 0) { wave.rest -= dt; if (wave.rest <= 0) { wave = { n: wave.n + 1, left: list[wave.n + 1].bugs, rest: 0, t: 0 }; spawnIn = 1; } return; }
-  if (!wave.left && !bugs.length) { if (wave.n === list.length - 1) finish(true); else { wave.rest = K.waves.rest; wave.t = 0; } return; }
+  if (over) return; const w = waveAt(wave.n); wave.t += dt;
+  if (wave.rest > 0) { wave.rest -= dt; if (wave.rest <= 0) { wave = { n: wave.n + 1, left: waveAt(wave.n + 1).bugs, rest: 0, t: 0 }; spawnIn = 1; } return; }
+  if (!wave.left && !bugs.length) { if (wave.n === K.waves.list.length - 1) finish(true); else { wave.rest = K.waves.rest; wave.t = 0; } return; }
   spawnIn -= dt; if (spawnIn > 0 || !wave.left) return;
   spawnIn = w.every; if (bugs.length < K.waves.max && !m.down && spawn()) wave.left--;
 }
@@ -320,7 +321,11 @@ function setMode(v) {
   $('mStick').setAttribute('aria-pressed', v === 'stick'); $('mTap').setAttribute('aria-pressed', v === 'tap');
   teach();
 }
-function pause(v) { if (v && over) return; paused = v; $('menu').hidden = !v; stick.on = false; keys.clear(); if (v) $('resume').focus(); }
+const diffs = [...document.querySelectorAll('[data-diff]')], diffName = () => diffs.find(b => b.dataset.diff === diff).textContent;
+function setDiff(v) { diff = K.difficulty[v] ? v : 'medium'; save('sd-diff', diff); for (const b of diffs) b.setAttribute('aria-pressed', b.dataset.diff === diff); $('diffNow').textContent = diffName(); }
+function openStart() { reset(); pause(false); paused = true; $('start').hidden = false; $('play').focus(); }
+function play() { reset(); $('start').hidden = true; paused = false; }
+function pause(v) { if (!$('start').hidden || (v && over)) return; paused = v; $('menu').hidden = !v; stick.on = false; keys.clear(); if (v) $('resume').focus(); }
 function aimTap(e) {
   if (m.down) return; const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left - W / 2) / S + m.x, y = (e.clientY - r.top - H / 2) / S + m.y - 10;
   target = { x, y }; keepOut(target, K.marine.radius + 2);
@@ -342,17 +347,18 @@ addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === 'esc
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden && started) pause(true); });
-$('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('restart').onclick = () => { reset(); pause(false); };
-$('again').onclick = () => { reset(); };
+$('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('restart').onclick = openStart; $('play').onclick = play; for (const b of diffs) b.onclick = () => setDiff(b.dataset.diff);
+$('again').onclick = openStart;
 $('mStick').onclick = () => setMode('stick'); $('mTap').onclick = () => setMode('tap');
 const sizer = new ResizeObserver(resize); sizer.observe(cv);
 
 function start(d) {
-  best = +load('sd-best', 0) || 0; reset(); setMode(load('sd-mode', 'stick') === 'tap' ? 'tap' : 'stick');
+  best = +load('sd-best', 0) || 0; setDiff(d?.diff ?? load('sd-diff', 'medium')); reset(); setMode(load('sd-mode', 'stick') === 'tap' ? 'tap' : 'stick');
   if (d && d.m) { m = d.m; bugs = d.bugs; kills = d.kills; time = d.time; nextId = d.nextId; started = d.started; if (d.line) ({ scrap, carry, coins, line, lesson } = d); if (d.pads) { pads = pads.map((p, i) => ({ ...p, ...d.pads[i], ...K.pads[i] })); for (const p of pads) if (p.type === 'turret' && p.level) block(p); }
     if (d.core) ({ core, sides, over } = d); if (d.wave) ({ wave, won, spawnIn } = d); if (over) showEnd(); teach(); $('downMsg').hidden = !m.down; hud(); if (started) pause(true); hud(); }
+  if (!started) openStart();
   resize(); requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, coins, line, lesson, pads, core, sides, over, won, wave, spawnIn }));
+window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, coins, line, lesson, pads, core, sides, over, won, wave, spawnIn, diff }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 }
