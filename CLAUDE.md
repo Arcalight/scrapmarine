@@ -7,12 +7,13 @@ BRIEF.md is the original plan. Where it differs from this file, this file is rig
 ## Files
 
 - `config.js`: every balance number (costs, health, damage, the wave list, pad positions)
-- `theme.js`: all art, in-game text and colors. Swapping it should be enough for a medieval version.
+- `theme.js`: all art, in-game text, colors, sound effects and music (as short note recipes, no audio files). Swapping it should be enough for a medieval version.
+- `sound.js`: plays the recipes from `theme.js`, handles volume and the browser's tap-before-sound rule
 - `game.js`: rules, movement, input, camera
 - `index.html`: page, health bars, pause menu, win and game-over screen
 - `manifest.webmanifest`, `icons/`: home-screen name and icon
 
-The scripts are ordinary script tags, loaded in the order config, theme, game. `game.js` calls `window.claude?.hot` to keep a run going when it is hosted as a Claude artifact; elsewhere it does nothing.
+The scripts are ordinary script tags, loaded in the order config, theme, sound, game. `game.js` calls `window.claude?.hot` to keep a run going when it is hosted as a Claude artifact; elsewhere it does nothing.
 
 ## Run it
 
@@ -31,12 +32,12 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 7. Ten waves with a 12-second break between them, a wave counter, and a win screen. Each wave has its own line in `config.js`. An arrow points to the last few bugs when they are off screen.
 8. Easy, medium and hard, picked on the start screen and remembered. Coins only go into a pad while the marine stands still.
 9. Roguelike runs: one revive, then a knockdown or a dead reactor ends the run. Cleared waves pay alloy, which buys permanent upgrades on the start screen (`perks` in `config.js`, saved in the browser as `sd-meta`).
+10. Sound effects and light background music with drums during waves. Separate on/off buttons on the start screen and pause menu, remembered in the browser.
 
 ## Next
 
 - Sectors: beating wave 10 unlocks a tougher sector, so growing stronger always has something to push against
 - Fast weak bugs and slow tough bugs
-- Sound, with an on/off toggle
 
 ## Ideas, not decided
 
