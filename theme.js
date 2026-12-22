@@ -4,6 +4,7 @@ const TAU = Math.PI * 2;
 const C = { sky: '#140b1c', cliff: '#2a1430', ground: '#4b2747', patch: '#56304f', pit: '#36193a', lip: '#7a4767',
   rock: '#6d4560', rockLit: '#a06f82', rockDark: '#3f2440', suit: '#f3ead9', suitDark: '#c3ab9d', trim: '#ff7a2f',
   visor: '#2b4a63', visorLit: '#a9ecff', gun: '#3a3244', shell: '#1f9a8a', shellDark: '#126158', shellLit: '#7fe3c4',
+  kinds: { runner: { shell: '#c9c43a', shellDark: '#6f6a1c', shellLit: '#fbf6a0' }, brute: { shell: '#c4452f', shellDark: '#6e1f1c', shellLit: '#ff9a78' } },
   leg: '#0f3f3c', eye: '#ffe45c', bolt: '#c9f6ff', boltGlow: '#4fd3ff', goo: '#8df0c4', shadow: 'rgba(18,6,24,.42)' };
 const oval = (g, x, y, a, b, f, r = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fill(); };
 const box = (g, x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
@@ -22,9 +23,9 @@ const stars = Array.from({ length: 90 }, () => ({ x: rnd(), y: rnd(), a: .6 + rn
 
 window.THEME = {
   text: { down: 'Marine down', pick: 'Walk over scrap to pick it up', carry: 'Stand on the trader\'s pad to sell your scrap', full: 'Full', build: 'Stop on a turret pad to build it',
-    wave: n => 'Wave ' + n, lastWave: 'Final wave', clear: n => 'Wave ' + n + ' clear!', next: (n, s) => 'Wave ' + n + ' in ' + s,
-    count: (n, of) => 'Wave ' + n + '/' + of, left: n => n + ' left',
-    win: { title: 'Reactor saved!', body: (n, t, k, d) => `You cleared all ${n} waves on ${d} in ${t} and stopped ${k} bugs.` },
+    wave: n => 'Wave ' + n, start: (n, type) => 'Wave ' + n + (type ? ': ' + THEME.text.types[type] : ''), clear: (n, bonus) => 'Wave ' + n + (bonus ? '! +' + bonus + ' alloy' : ' clear!'),
+    next: (n, s, type) => (type ? THEME.text.types[type] + ' wave' : 'Wave ' + n) + ' in ' + s, types: { rush: 'Rush', armored: 'Armored', swarm: 'Swarm' }, bestWave: (n, d) => `Best on ${d}: wave ${n}`,
+    left: n => n + ' left',
     alloy: n => n + ' alloy', earned: n => '+' + n + ' alloy', maxed: 'Maxed',
     revives: n => n ? n + (n === 1 ? ' revive' : ' revives') + ' left' : 'No revives left',
     perks: { health: ['Tougher suit', n => `+${n} health`], damage: ['Hotter gun', n => `+${n * 100}% gun damage`], reactor: ['Reactor shell', n => `+${n} reactor health`],
@@ -224,15 +225,16 @@ window.THEME = {
     if (!up) gun(); else pack();
   },
   bug(g, b, t) {
-    const w = Math.sin(t * 16 + b.id), hit = b.flash > 0;
+    const w = Math.sin(t * (b.kind === 'runner' ? 26 : b.kind === 'brute' ? 9 : 16) + b.id), hit = b.flash > 0, c = C.kinds[b.kind] || C, k = b.r / CONFIG.bug.radius; g.scale(k, k);
     oval(g, 4, 6, 19, 12, C.shadow);
     g.save(); g.rotate(b.dir); g.lineCap = 'round'; g.strokeStyle = hit ? '#fff' : C.leg; g.lineWidth = 3.5;
     for (const s of [-1, 1]) for (let i = -1; i < 2; i++) { const k = w * (i ? 1 : -1) * s * 3;
       g.beginPath(); g.moveTo(i * 7, s * 7); g.lineTo(i * 10 + k, s * 17); g.lineTo(i * 13 + k + 2, s * 22); g.stroke(); }
     g.lineWidth = 3; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(18, s * 5); g.quadraticCurveTo(28, s * (9 + w), 28, s * 2); g.stroke(); }
-    oval(g, 15, 0, 9, 9, hit ? '#fff' : C.shellDark);
-    oval(g, -2, 0, 17, 13.5, hit ? '#fff' : C.shellDark); oval(g, -2, -1, 15.5, 11.5, hit ? '#fff' : C.shell);
-    if (!hit) { oval(g, -5, -6, 8, 2.8, C.shellLit, -.15); g.strokeStyle = C.shellDark; g.lineWidth = 2; g.beginPath(); g.moveTo(-18, 0); g.lineTo(12, 0); g.stroke();
+    if (b.kind === 'brute') { g.fillStyle = hit ? '#fff' : C.suit; for (const s of [-1, 1]) for (const x of [-10, 0]) { g.beginPath(); g.moveTo(x - 4, s * 10); g.lineTo(x - 4, s * 20); g.lineTo(x + 5, s * 10); g.fill(); } }
+    const thin = b.kind === 'runner' ? .72 : 1; oval(g, 15, 0, 9, 9 * thin, hit ? '#fff' : c.shellDark);
+    oval(g, -2, 0, 17, 13.5 * thin, hit ? '#fff' : c.shellDark); oval(g, -2, -1, 15.5, 11.5 * thin, hit ? '#fff' : c.shell);
+    if (!hit) { oval(g, -5, -6 * thin, 8, 2.8, c.shellLit, -.15); g.strokeStyle = c.shellDark; g.lineWidth = 2; g.beginPath(); g.moveTo(-18, 0); g.lineTo(12, 0); g.stroke();
       for (const s of [-1, 1]) { oval(g, 18, s * 4.5, 3.4, 3.4, C.eye); oval(g, 19, s * 4.5, 1.4, 1.8, C.sky); } }
     g.restore();
   },

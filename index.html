@@ -72,14 +72,15 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
   <button id="resume">Keep playing</button><button id="restart">End this run</button>
 </div></div>
 <div id="start" hidden><div role="dialog" aria-label="New game">
-  <h1>Scrap Marine</h1><p>Keep the reactor alive for ten waves. Alloy buys upgrades that last.</p>
+  <h1>Scrap Marine</h1><p>Keep the reactor alive as long as you can. The waves never stop. Alloy buys upgrades that last.</p>
   <div class="seg three" role="group" aria-label="Difficulty"><button data-diff="easy">Easy</button><button data-diff="medium">Medium</button><button data-diff="hard">Hard</button></div>
+  <p id="bestWave" hidden></p>
   <div class="purse" id="purse"></div><div id="perks"></div>
   <button id="play">Play</button>
   <div class="seg sound" role="group" aria-label="Sound"><button data-sound="music" aria-pressed="true">Music <span>on</span></button><button data-sound="effects" aria-pressed="true">Effects <span>on</span></button></div>
 </div></div>
 <div id="end" hidden><div role="dialog" aria-labelledby="endTitle">
-  <h1 id="endTitle"></h1><p id="endText"></p><div class="purse" id="endAlloy"></div>
+  <h1 id="endTitle"></h1><p id="endText"></p><p id="endBest"></p><div class="purse" id="endAlloy"></div>
   <button id="again">Continue</button>
 </div></div>
 <script src="config.js"></script>
