@@ -10,7 +10,7 @@ BRIEF.md is the original plan. Where it differs from this file, this file is rig
 - `theme.js`: all art, in-game text, colors, sound effects and music (as short note recipes, no audio files). Swapping it should be enough for a medieval version.
 - `sound.js`: plays the recipes from `theme.js`, handles volume and the browser's tap-before-sound rule
 - `game.js`: rules, movement, input, camera
-- `index.html`: page, health bars, pause menu, win and game-over screen
+- `index.html`: page, health bars, pause menu, start and game-over screens
 - `manifest.webmanifest`, `icons/`: home-screen name and icon
 
 The scripts are ordinary script tags, loaded in the order config, theme, sound, game. `game.js` calls `window.claude?.hot` to keep a run going when it is hosted as a Claude artifact; elsewhere it does nothing.
@@ -29,15 +29,15 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 4. Turret crates: a turret's kills go into the crate beside it, so there is less running around
 5. Walls: one pad raises all four sides, each side has its own health and restarts after breaking. The marine and customers walk through; bugs cannot.
 6. Reactor health and game over. Reactor upgrades add health and a long-range gun.
-7. Ten waves with a 12-second break between them, a wave counter, and a win screen. Each wave has its own line in `config.js`. An arrow points to the last few bugs when they are off screen.
+7. Endless waves with a 12-second break between them and a wave counter. The first ten have their own lines in `config.js`; after that `endless` grows bug numbers and health every wave. There is no win screen: every 10th wave pays bonus alloy, and the best wave is remembered per difficulty. An arrow points to the last few bugs when they are off screen.
 8. Easy, medium and hard, picked on the start screen and remembered. Coins only go into a pad while the marine stands still.
 9. Roguelike runs: one revive, then a knockdown or a dead reactor ends the run. Cleared waves pay alloy, which buys permanent upgrades on the start screen (`perks` in `config.js`, saved in the browser as `sd-meta`).
 10. Sound effects and light background music with drums during waves. Separate on/off buttons on the start screen and pause menu, remembered in the browser.
+11. Runners (fast, weak) and brutes (slow, tough), plus Rush, Armored and Swarm waves (`waves.types` in `config.js`). Waves 5 and 8 are variations, then every second wave from 12.
 
 ## Next
 
-- Sectors: beating wave 10 unlocks a tougher sector, so growing stronger always has something to push against
-- Fast weak bugs and slow tough bugs
+- Sectors: reaching a set wave unlocks a tougher sector, so growing stronger always has something to push against
 
 ## Ideas, not decided
 

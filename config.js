@@ -6,13 +6,16 @@ window.CONFIG = {
             boltSpeed: 640, respawn: 3, healDelay: 4, healPerSec: 6 },
   bug: { radius: 15, speed: 72, speedJitter: 16, bite: 9, coreBite: 2, biteEvery: 0.7,
          hunters: 0.35, notice: 95, // share that always chase the marine; the rest go for the reactor unless he is this close
+         // Special bugs. health, speed, size and bite multiply the normal bug; scrap is how many pieces it drops.
+         kinds: { runner: { health: 0.45, speed: 1.7, size: 0.8, bite: 0.7, scrap: 1 }, brute: { health: 2.5, speed: 0.6, size: 1.5, bite: 2, scrap: 3 } },
   },
-  // One entry per wave: how many bugs, seconds between them, and health per bug. Clear the last wave to win.
+  // One entry per wave: how many bugs, seconds between them, and health per bug. After the last entry, endless takes over.
+  // type picks a variation; mix is the share of each special bug in a wave.
   // rest is the break after a wave is cleared; max is the most bugs alive at once; the first few of wave 1 are already on the map.
   // Difficulty multiplies the number of bugs and their health in every wave.
   difficulty: { easy: { bugs: 0.8, health: 0.55, alloy: 0.7 }, medium: { bugs: 0.9, health: 0.8, alloy: 1 }, hard: { bugs: 1, health: 1, alloy: 1.5 } },
-  // Alloy is kept between runs. Clearing wave n pays n + base, and winning pays a bonus; difficulty multiplies the total.
-  alloy: { base: 1, win: 25 },
+  // Alloy is kept between runs. Clearing wave n pays n + base, and every 10th wave pays the milestone bonus on top; difficulty multiplies the total.
+  alloy: { base: 1, every: 10, milestone: 25 },
   revives: 1, // per run, before upgrades; the next knockdown ends the run
   // Permanent upgrades: add is what each level gives, cost has one entry per level. damage and speed are shares, so 0.1 is +10%.
   perks: {
@@ -27,12 +30,19 @@ window.CONFIG = {
     { bugs: 14, every: 1.2,  health: 3 },
     { bugs: 18, every: 1.1,  health: 4 },
     { bugs: 24, every: 1,    health: 5 },
-    { bugs: 30, every: 0.9,  health: 6 },
+    { bugs: 30, every: 0.9,  health: 6, type: 'rush' },
     { bugs: 36, every: 0.8,  health: 8 },
     { bugs: 42, every: 0.7,  health: 10 },
-    { bugs: 50, every: 0.65, health: 12 },
+    { bugs: 50, every: 0.65, health: 12, type: 'armored' },
     { bugs: 58, every: 0.6,  health: 14 },
-    { bugs: 70, every: 0.5,  health: 17 } ] },
+    { bugs: 70, every: 0.5,  health: 17 } ],
+    // Variations multiply the wave's bugs, every and health, and bring their own mix.
+    types: { rush:    { bugs: 1.15, every: 0.8, health: 1,   mix: { runner: 0.8 } },
+             armored: { bugs: 0.6,  every: 1.4, health: 1,   mix: { brute: 0.6 } },
+             swarm:   { bugs: 1.7,  every: 0.55, health: 0.5, mix: {} } },
+    // Each wave past the list builds on its last entry: bugs and max are added per wave, every and health multiply per wave.
+    // Every second one is a variation, taken in order.
+    endless: { bugs: 6, every: 0.96, minEvery: 0.25, health: 1.12, max: 3, maxCap: 80, mix: { runner: 0.2, brute: 0.12 }, order: ['swarm', 'rush', 'armored'] } },
   // scrap: chance of a second piece, how close you must be, and how many pieces fit on his back
   scrap: { extraChance: 0.3, pickup: 80, maxOnGround: 140 },
   // trader: the pad is where you stand; handEvery is the time per piece handed over
