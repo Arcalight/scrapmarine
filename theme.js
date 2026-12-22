@@ -4,7 +4,9 @@ const TAU = Math.PI * 2;
 const C = { sky: '#140b1c', cliff: '#2a1430', ground: '#4b2747', patch: '#56304f', pit: '#36193a', lip: '#7a4767',
   rock: '#6d4560', rockLit: '#a06f82', rockDark: '#3f2440', suit: '#f3ead9', suitDark: '#c3ab9d', trim: '#ff7a2f',
   visor: '#2b4a63', visorLit: '#a9ecff', gun: '#3a3244', shell: '#1f9a8a', shellDark: '#126158', shellLit: '#7fe3c4',
-  kinds: { runner: { shell: '#c9c43a', shellDark: '#6f6a1c', shellLit: '#fbf6a0' }, brute: { shell: '#c4452f', shellDark: '#6e1f1c', shellLit: '#ff9a78' } },
+  kinds: { runner: { shell: '#c9c43a', shellDark: '#6f6a1c', shellLit: '#fbf6a0' }, brute: { shell: '#c4452f', shellDark: '#6e1f1c', shellLit: '#ff9a78' },
+    spitter: { shell: '#8a4fc4', shellDark: '#47246f', shellLit: '#d3a6ff' }, splitter: { shell: '#d9648f', shellDark: '#7a2850', shellLit: '#ffc0d6' }, mite: { shell: '#f08bb0', shellDark: '#7a2850', shellLit: '#ffd9e6' } },
+  acid: '#b6f23c', acidDark: '#5c8a12',
   leg: '#0f3f3c', eye: '#ffe45c', bolt: '#c9f6ff', boltGlow: '#4fd3ff', goo: '#8df0c4', shadow: 'rgba(18,6,24,.42)' };
 const oval = (g, x, y, a, b, f, r = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fill(); };
 const box = (g, x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
@@ -53,6 +55,7 @@ window.THEME = {
       pay: { gap: .07, vary: .04, notes: [{ wave: 'sine', from: 1400, to: 1750, time: .05, vol: .09 }] },
       build: { notes: [{ wave: 'noise', from: 500, to: 2600, time: .25, vol: .12 }, { wave: 'triangle', from: 392, time: .14, vol: .17 }, { wave: 'triangle', from: 523, time: .14, vol: .17, at: .09 }, { wave: 'triangle', from: 659, time: .14, vol: .17, at: .18 }, { wave: 'triangle', from: 1047, time: .45, vol: .17, at: .27 }] },
       hurt: { gap: .2, vary: .1, notes: [{ wave: 'sawtooth', cut: 1400, from: 330, to: 140, time: .16, vol: .2 }, { wave: 'noise', from: 900, to: 300, time: .1, vol: .16 }] },
+      spit: { gap: .1, vary: .2, notes: [{ wave: 'sine', from: 300, to: 720, time: .12, vol: .14 }, { wave: 'noise', from: 900, to: 2200, time: .1, vol: .08 }] },
       core: { gap: 1.1, notes: [{ wave: 'square', cut: 1500, from: 440, to: 330, time: .16, vol: .11 }, { wave: 'square', cut: 1500, from: 440, to: 330, time: .16, vol: .09, at: .2 }] },
       zap: { gap: .14, vary: .3, notes: [{ wave: 'sawtooth', cut: 3000, from: 1500, to: 500, time: .07, vol: .05 }, { wave: 'noise', from: 5200, to: 2600, time: .06, vol: .06 }] },
       wallDown: { gap: .3, notes: [{ wave: 'sawtooth', cut: 2200, from: 900, to: 90, time: .55, vol: .16 }, { wave: 'noise', from: 4000, to: 300, time: .5, vol: .16 }] },
@@ -235,7 +238,7 @@ window.THEME = {
     if (!up) gun(); else pack();
   },
   bug(g, b, t) {
-    const w = Math.sin(t * (b.kind === 'runner' ? 26 : b.kind === 'brute' ? 9 : 16) + b.id), hit = b.flash > 0, c = C.kinds[b.kind] || C, k = b.r / CONFIG.bug.radius; g.scale(k, k);
+    const w = Math.sin(t * (b.kind === 'runner' || b.kind === 'mite' ? 26 : b.kind === 'brute' ? 9 : 16) + b.id), hit = b.flash > 0, c = C.kinds[b.kind] || C, k = b.r / CONFIG.bug.radius; g.scale(k, k);
     oval(g, 4, 6, 19, 12, C.shadow);
     g.save(); g.rotate(b.dir); g.lineCap = 'round'; g.strokeStyle = hit ? '#fff' : C.leg; g.lineWidth = 3.5;
     for (const s of [-1, 1]) for (let i = -1; i < 2; i++) { const k = w * (i ? 1 : -1) * s * 3;
@@ -245,9 +248,13 @@ window.THEME = {
     const thin = b.kind === 'runner' ? .72 : 1; oval(g, 15, 0, 9, 9 * thin, hit ? '#fff' : c.shellDark);
     oval(g, -2, 0, 17, 13.5 * thin, hit ? '#fff' : c.shellDark); oval(g, -2, -1, 15.5, 11.5 * thin, hit ? '#fff' : c.shell);
     if (!hit) { oval(g, -5, -6 * thin, 8, 2.8, c.shellLit, -.15); g.strokeStyle = c.shellDark; g.lineWidth = 2; g.beginPath(); g.moveTo(-18, 0); g.lineTo(12, 0); g.stroke();
-      for (const s of [-1, 1]) { oval(g, 18, s * 4.5, 3.4, 3.4, C.eye); oval(g, 19, s * 4.5, 1.4, 1.8, C.sky); } }
+      for (const s of [-1, 1]) { oval(g, 18, s * 4.5, 3.4, 3.4, C.eye); oval(g, 19, s * 4.5, 1.4, 1.8, C.sky); }
+      if (b.kind === 'spitter') { const full = 1 - Math.max(0, Math.min(1, b.bite / 2)); oval(g, -7, 0, 9, 9, C.acidDark); oval(g, -7, 0, 5 + full * 3, 5 + full * 3, C.acid); oval(g, -9, -2, 2.2, 2.2, '#fff'); box(g, 20, -3, 10, 6, 3, c.shellDark); oval(g, 30, 0, 3, 3, C.acid); } // the sac fills up before each shot
+      if (b.kind === 'splitter') for (const [x, y] of [[-10, -4], [-9, 5], [2, 1]]) { oval(g, x, y, 5.5, 5, c.shellDark); oval(g, x, y, 4.2, 3.8, c.shellLit); oval(g, x + 1, y, 1.5, 1.5, C.sky); } } // three small ones showing through the shell
     g.restore();
   },
+  // A ball of acid in the air, with its shadow on the ground. k runs from 0 to 1 along its path.
+  spit(g, k) { const h = 14 + Math.sin(k * Math.PI) * 34; oval(g, 0, 0, 8, 4, C.shadow); oval(g, 0, -h, 8.5, 8.5, C.acidDark); oval(g, 0, -h, 6.5, 6.5, C.acid); oval(g, -2, -h - 2, 2.2, 2.2, '#fff'); },
   shade(g) { oval(g, 0, 0, 15, 6, C.shadow); },
   // A flying collector. load is how many pieces hang under it.
   drone(g, t, load, id) {
