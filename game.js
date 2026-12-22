@@ -5,9 +5,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 1, H = 1, S = 1, mode = 'stick', paused = false, last = 0, clock = 0, shake = 0, nextId = 1;
 let m, bugs, bolts, bits, kills, time, spawnIn, started, target = null, best = 0;
 let scrap, carry, coins, line, flying, handIn, lesson, selling = 0; // lesson: 0 move, 1 pick up, 2 sell, 3 build, 4 done
-let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, won = false, wave, diff = 'medium'; // wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
+let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, won = false, wave, diff = 'medium', revives = 0, banked = false, meta = { alloy: 0 }; // meta is kept between runs; banked means this run's alloy is paid out; wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
 const P = K.trader, blocks = [{ x: 0, y: 0, r: K.core.radius }, { x: P.x, y: P.y, r: P.radius }];
-const level = type => pads.find(p => p.type === type).level, cap = () => K.carry.value[level('carry')], power = () => K.damage.value[level('damage')];
+const level = type => pads.find(p => p.type === type).level, cap = () => K.carry.value[level('carry')], perk = k => K.perks[k].add * (meta[k] || 0), power = () => K.damage.value[level('damage')] * (1 + perk('damage')), maxHp = () => K.marine.health + perk('health');
 const mount = p => ({ x: p.x, y: p.y - K.turret.behindPad }), price = p => K[p.type].cost[p.level]; // no price means maxed
 const block = p => blocks.push({ ...mount(p), r: K.turret.radius });
 const stick = { on: false, id: null, x: 0, y: 0, dx: 0, dy: 0 }, keys = new Set();
@@ -17,14 +17,14 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 const waveAt = n => { const w = K.waves.list[n], d = K.difficulty[diff]; return { every: w.every, bugs: Math.round(w.bugs * d.bugs), health: Math.max(1, Math.round(w.health * d.health)) }; };
 const newBug = (x, y) => ({ id: nextId++, x, y, hp: waveAt(wave.n).health, dir: Math.atan2(-y, -x), hunter: Math.random() < K.bug.hunters, flash: 0, bite: 0, speed: K.bug.speed + (Math.random() - .5) * 2 * K.bug.speedJitter });
-const newMarine = () => ({ x: 0, y: 95, hp: K.marine.health, aim: Math.PI / 2, back: -1, fire: 0, kick: 0, walk: 0, moving: false, down: 0, hurt: 9 });
+const newMarine = () => ({ x: 0, y: 95, hp: maxHp(), aim: Math.PI / 2, back: -1, fire: 0, kick: 0, walk: 0, moving: false, down: 0, hurt: 9 });
 function reset() {
   m = newMarine(); bolts = []; bits = []; kills = 0; time = 0; spawnIn = 1; started = false; target = null;
   wave = { n: 0, left: 0, rest: 0, t: 0 }; won = false;
   bugs = [newBug(-105, -190), newBug(120, -215), newBug(15, -265)]; wave.left = waveAt(0).bugs - bugs.length;
   pads = K.pads.map(p => ({ ...p, level: 0, paid: 0, aim: Math.atan2(p.y, p.x), fire: 0, kick: 0, pop: 0, bin: 0 })); takeIn = 0; blocks.length = 2; floats = []; onPad = null;
-  core = { hp: K.reactor.health[0], hurt: 99 }; sides = [0, 1, 2, 3].map(() => ({ hp: 0, hurt: 9, off: 0, flash: 0 })); over = false; $('end').hidden = true;
-  scrap = []; carry = 0; coins = 0; flying = []; handIn = 0; lesson = 0;
+  core = { hp: coreMax(), hurt: 99 }; revives = K.revives + perk('revive'); banked = false; sides = [0, 1, 2, 3].map(() => ({ hp: 0, hurt: 9, off: 0, flash: 0 })); over = false; $('end').hidden = true;
+  scrap = []; carry = 0; coins = perk('coins'); flying = []; handIn = 0; lesson = 0;
   line = Array.from({ length: P.line }, (_, i) => ({ ...newCustomer(), ...place(i) }));
   $('downMsg').hidden = true; teach(); hud();
 }
@@ -121,7 +121,7 @@ function burst(x, y, color, n, power) {
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = power * (.3 + Math.random()); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .45, r: 2 + Math.random() * 4, color }); }
 }
 // Energy walls. Bugs are checked once a frame, after everything that can push them.
-const F = K.walls, GAP = 15, coreMax = () => K.reactor.health[level('reactor')], wallMax = () => F.health[level('walls') - 1];
+const F = K.walls, GAP = 15, coreMax = () => K.reactor.health[level('reactor')] + perk('reactor'), wallMax = () => F.health[level('walls') - 1];
 const inside = (x, y) => x > F.left - GAP && x < F.right + GAP && y > F.top - GAP && y < F.bottom + GAP;
 const sideOf = (x, y) => y <= F.top - GAP ? 0 : x >= F.right + GAP ? 1 : y >= F.bottom + GAP ? 2 : 3;
 const segments = [], posts = [];
@@ -153,12 +153,16 @@ function hitCore(b) {
   if (core.hp > 0) return;
   core.hp = 0; finish(false);
 }
+const earned = () => { const n = wave.n + (won || wave.rest > 0); return Math.ceil((n * (n + 1) / 2 + n * K.alloy.base + (won ? K.alloy.win : 0)) * K.difficulty[diff].alloy); };
+const saveMeta = () => save('sd-meta', JSON.stringify(meta));
+function bank() { if (banked) return; banked = true; meta.alloy += earned(); saveMeta(); }
 function finish(win) {
-  over = true; won = win; if (win) core.hurt = 99; shake = win ? 6 : 14; for (const c of [T.colors.boltGlow, T.colors.trim, T.colors.suit]) burst(0, -40, c, 26, 480);
+  if (over) return; over = true; won = win; bank(); if (win) core.hurt = 99; shake = win ? 6 : 14;
+  if (win || core.hp <= 0) for (const c of [T.colors.boltGlow, T.colors.trim, T.colors.suit]) burst(0, -40, c, 26, 480);
   $('downMsg').hidden = true; $('hint').hidden = true; hud(); setTimeout(() => { if (over) showEnd(); }, win ? 1500 : 900);
 }
 function showEnd() {
-  const s = Math.floor(time), text = won ? T.text.win : T.text.lose; $('endTitle').textContent = text.title;
+  const s = Math.floor(time), text = won ? T.text.win : T.text.lose; $('endTitle').textContent = won || core.hp <= 0 ? text.title : text.down; $('endAlloy').textContent = T.text.earned(earned());
   $('endText').textContent = text.body(wave.n + 1, Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), kills, diffName()); $('end').hidden = false; $('again').focus();
 }
 function waves(dt) {
@@ -196,7 +200,7 @@ function update(dt) {
   bits = bits.filter(p => p.life > 0);
   const M = K.marine, [dx, dy] = m.down || over ? [0, 0] : wish();
   m.moving = Math.hypot(dx, dy) > .05;
-  if (m.moving) { walk(m, dx, dy, M.speed * dt, M.radius); m.walk += dt; started = true; }
+  if (m.moving) { walk(m, dx, dy, M.speed * (1 + perk('speed')) * dt, M.radius); m.walk += dt; started = true; }
   m.back += ((Math.cos(m.aim) < 0 ? 1 : -1) - m.back) * Math.min(1, dt * 12);
   economy(dt);
   if (!started || over) return;
@@ -208,7 +212,7 @@ function update(dt) {
       for (const b of bugs) if (Math.hypot(b.x, b.y) < K.respawnBlast) kill(b);
     }
   } else {
-    if (m.hurt > M.healDelay) m.hp = Math.min(M.health, m.hp + M.healPerSec * dt);
+    if (m.hurt > M.healDelay) m.hp = Math.min(maxHp(), m.hp + M.healPerSec * dt);
     let near = null, nd = M.range;
     for (const b of bugs) { const d = dist(m, b); if (b.hp > 0 && d < nd) { nd = d; near = b; } }
     if (near) {
@@ -236,7 +240,8 @@ function update(dt) {
     if (d > K.bug.radius + M.radius) walk(b, Math.cos(b.dir), Math.sin(b.dir), b.speed * dt, K.bug.radius);
     else if (b.bite <= 0 && b.hp > 0) {
       b.bite = K.bug.biteEvery; m.hp -= K.bug.bite; m.hurt = 0; shake = 5; burst(m.x, m.y - 18, T.colors.trim, 5, 110);
-      if (m.hp <= 0) { m.hp = 0; m.down = M.respawn; drop(m.x, m.y, carry); carry = 0; target = null; burst(m.x, m.y - 15, T.colors.suit, 16, 200); $('downMsg').hidden = false; }
+      if (m.hp <= 0) { m.hp = 0; m.down = M.respawn; drop(m.x, m.y, carry); carry = 0; target = null; burst(m.x, m.y - 15, T.colors.suit, 16, 200);
+        if (revives > 0) { revives--; $('livesLeft').textContent = T.text.revives(revives); $('downMsg').hidden = false; } else finish(false); }
     }
   }
   bugs = bugs.filter(b => b.hp > 0);
@@ -250,8 +255,9 @@ function update(dt) {
 const put = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; }; // skip needless page updates
 function hud() {
   $('coreHp').style.width = core.hp / coreMax() * 100 + '%'; $('coreBar').classList.toggle('hit', core.hurt < .4);
-  $('hp').style.width = m.hp / K.marine.health * 100 + '%'; $('kills').textContent = kills; $('carry').textContent = carry + '/' + cap(); $('coins').textContent = coins;
+  $('hp').style.width = m.hp / maxHp() * 100 + '%'; $('kills').textContent = kills; $('carry').textContent = carry + '/' + cap(); $('coins').textContent = coins;
   if (kills > best) { best = kills; save('sd-best', best); } $('best').textContent = best;
+  put('lives', '+' + revives); put('soFar', T.text.alloy(earned()));
   const n = wave.n + 1, of = K.waves.list.length, big = wave.t < 2.5, left = wave.left + bugs.length;
   put('waveNo', T.text.count(n, of)); put('waveLeft', wave.rest > 0 || !left ? '' : T.text.left(left));
   $('banner').hidden = !started || over || m.down > 0 || (!big && wave.rest <= 0); $('banner').classList.toggle('big', big);
@@ -271,7 +277,7 @@ function render() {
   if (onPad && onPad.type === 'walls') T.plan(g);
   if (onPad && onPad.type === 'reactor') T.reach(g, K.reactor.range[onPad.level]);
   if (onPad && onPad.type === 'turret') at(mount(onPad), () => T.reach(g, K.turret.range[onPad.level]));
-  const list = [{ y: P.y + 12, d: () => at(P, () => T.trader(g, clock, selling > 0)) }, { y: 18, d: () => at({ x: 0, y: 0 }, () => T.core(g, clock, level('reactor'), (over && !won) || core.hurt < .15, pads.find(p => p.type === 'reactor').kick)) }];
+  const list = [{ y: P.y + 12, d: () => at(P, () => T.trader(g, clock, selling > 0)) }, { y: 18, d: () => at({ x: 0, y: 0 }, () => T.core(g, clock, level('reactor'), core.hp <= 0 || core.hurt < .15, pads.find(p => p.type === 'reactor').kick)) }];
   const W3 = level('walls');
   if (W3) {
     for (const q of segments) { const s = sides[q.s]; list.push({ y: q.b.y - 1, d: () => T.wall(g, q.a, q.b, W3, s.off > 0 ? -1 : s.hp / wallMax(), s.flash) }); }
@@ -323,7 +329,17 @@ function setMode(v) {
 }
 const diffs = [...document.querySelectorAll('[data-diff]')], diffName = () => diffs.find(b => b.dataset.diff === diff).textContent;
 function setDiff(v) { diff = K.difficulty[v] ? v : 'medium'; save('sd-diff', diff); for (const b of diffs) b.setAttribute('aria-pressed', b.dataset.diff === diff); $('diffNow').textContent = diffName(); }
-function openStart() { reset(); pause(false); paused = true; $('start').hidden = false; $('play').focus(); }
+function shop() {
+  $('purse').textContent = T.text.alloy(meta.alloy);
+  $('perks').replaceChildren(...Object.entries(K.perks).map(([k, p]) => {
+    const n = meta[k] || 0, cost = p.cost[n], b = document.createElement('button'), add = (tag, cls, s) => { const e = document.createElement(tag); e.className = cls; e.textContent = s; b.append(e); return e; };
+    const [name, what] = T.text.perks[k]; add('b', '', name); add('span', '', what(p.add));
+    const pips = add('span', 'pips', ''); pips.setAttribute('role', 'img'); pips.setAttribute('aria-label', `Level ${n} of ${p.cost.length}`); p.cost.forEach((_, i) => { const e = document.createElement('i'); if (i < n) e.className = 'on'; pips.append(e); });
+    add('span', 'cost', cost ? T.text.alloy(cost) : T.text.maxed); b.disabled = !cost || meta.alloy < cost; b.dataset.perk = k; b.onclick = () => buy(k); return b;
+  }));
+}
+function buy(k) { const n = meta[k] || 0, cost = K.perks[k].cost[n]; if (!cost || meta.alloy < cost) return; meta.alloy -= cost; meta[k] = n + 1; saveMeta(); reset(); shop(); }
+function openStart() { reset(); shop(); pause(false); paused = true; $('start').hidden = false; $('play').focus(); }
 function play() { reset(); $('start').hidden = true; paused = false; }
 function pause(v) { if (!$('start').hidden || (v && over)) return; paused = v; $('menu').hidden = !v; stick.on = false; keys.clear(); if (v) $('resume').focus(); }
 function aimTap(e) {
@@ -347,18 +363,19 @@ addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === 'esc
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden && started) pause(true); });
-$('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('restart').onclick = openStart; $('play').onclick = play; for (const b of diffs) b.onclick = () => setDiff(b.dataset.diff);
+$('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('restart').onclick = () => { bank(); openStart(); }; $('play').onclick = play; for (const b of diffs) b.onclick = () => setDiff(b.dataset.diff);
 $('again').onclick = openStart;
 $('mStick').onclick = () => setMode('stick'); $('mTap').onclick = () => setMode('tap');
 const sizer = new ResizeObserver(resize); sizer.observe(cv);
 
 function start(d) {
+  try { const s = JSON.parse(load('sd-meta', '{}')); for (const k of ['alloy', ...Object.keys(K.perks)]) meta[k] = Math.max(0, Math.floor(+s?.[k] || 0)); for (const k in K.perks) meta[k] = Math.min(meta[k], K.perks[k].cost.length); } catch {}
   best = +load('sd-best', 0) || 0; setDiff(d?.diff ?? load('sd-diff', 'medium')); reset(); setMode(load('sd-mode', 'stick') === 'tap' ? 'tap' : 'stick');
   if (d && d.m) { m = d.m; bugs = d.bugs; kills = d.kills; time = d.time; nextId = d.nextId; started = d.started; if (d.line) ({ scrap, carry, coins, line, lesson } = d); if (d.pads) { pads = pads.map((p, i) => ({ ...p, ...d.pads[i], ...K.pads[i] })); for (const p of pads) if (p.type === 'turret' && p.level) block(p); }
-    if (d.core) ({ core, sides, over } = d); if (d.wave) ({ wave, won, spawnIn } = d); if (over) showEnd(); teach(); $('downMsg').hidden = !m.down; hud(); if (started) pause(true); hud(); }
+    if (d.core) ({ core, sides, over } = d); if (d.wave) ({ wave, won, spawnIn } = d); if (d.banked !== undefined) ({ revives, banked } = d); if (over) showEnd(); teach(); $('downMsg').hidden = !m.down; hud(); if (started) pause(true); hud(); }
   if (!started) openStart();
   resize(); requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, coins, line, lesson, pads, core, sides, over, won, wave, spawnIn, diff }));
+window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, coins, line, lesson, pads, core, sides, over, won, wave, spawnIn, diff, revives, banked }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 }

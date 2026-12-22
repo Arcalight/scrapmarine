@@ -10,7 +10,18 @@ window.CONFIG = {
   // One entry per wave: how many bugs, seconds between them, and health per bug. Clear the last wave to win.
   // rest is the break after a wave is cleared; max is the most bugs alive at once; the first few of wave 1 are already on the map.
   // Difficulty multiplies the number of bugs and their health in every wave.
-  difficulty: { easy: { bugs: 0.8, health: 0.55 }, medium: { bugs: 0.9, health: 0.8 }, hard: { bugs: 1, health: 1 } },
+  difficulty: { easy: { bugs: 0.8, health: 0.55, alloy: 0.7 }, medium: { bugs: 0.9, health: 0.8, alloy: 1 }, hard: { bugs: 1, health: 1, alloy: 1.5 } },
+  // Alloy is kept between runs. Clearing wave n pays n + base, and winning pays a bonus; difficulty multiplies the total.
+  alloy: { base: 1, win: 25 },
+  revives: 1, // per run, before upgrades; the next knockdown ends the run
+  // Permanent upgrades: add is what each level gives, cost has one entry per level. damage and speed are shares, so 0.1 is +10%.
+  perks: {
+    health:  { add: 20,   cost: [8, 16, 28, 45, 70] },
+    damage:  { add: 0.15, cost: [8, 18, 32, 50, 75] },
+    reactor: { add: 50,   cost: [6, 14, 25, 40, 60] },
+    speed:   { add: 0.05, cost: [10, 25, 50] },
+    coins:   { add: 15,   cost: [6, 14, 28, 45] },
+    revive:  { add: 1,    cost: [35, 90] } },
   waves: { rest: 12, max: 45, list: [
     { bugs: 10, every: 1.3,  health: 3 },
     { bugs: 14, every: 1.2,  health: 3 },

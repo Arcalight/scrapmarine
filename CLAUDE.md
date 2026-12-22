@@ -30,9 +30,11 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 6. Reactor health and game over. Reactor upgrades add health and a long-range gun.
 7. Ten waves with a 12-second break between them, a wave counter, and a win screen. Each wave has its own line in `config.js`. An arrow points to the last few bugs when they are off screen.
 8. Easy, medium and hard, picked on the start screen and remembered. Coins only go into a pad while the marine stands still.
+9. Roguelike runs: one revive, then a knockdown or a dead reactor ends the run. Cleared waves pay alloy, which buys permanent upgrades on the start screen (`perks` in `config.js`, saved in the browser as `sd-meta`).
 
 ## Next
 
+- Sectors: beating wave 10 unlocks a tougher sector, so growing stronger always has something to push against
 - Fast weak bugs and slow tough bugs
 - Sound, with an on/off toggle
 
@@ -40,7 +42,6 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 
 - A collector drone as a paid upgrade
 - A medieval theme
-- Roguelike runs: death ends the run, and permanent upgrades carry over between runs, with stronger enemies further on
 
 ## Player feedback so far
 
