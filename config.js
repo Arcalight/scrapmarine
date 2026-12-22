@@ -45,9 +45,10 @@ window.CONFIG = {
     endless: { bugs: 6, every: 0.96, minEvery: 0.25, health: 1.12, max: 3, maxCap: 80, mix: { runner: 0.2, brute: 0.12 }, order: ['swarm', 'rush', 'armored'] } },
   // scrap: chance of a second piece, how close you must be, and how many pieces fit on his back
   scrap: { extraChance: 0.3, pickup: 80, maxOnGround: 140 },
-  // trader: the pad is where you stand; handEvery is the time per piece handed over
-  trader: { x: 0, y: 235, radius: 34, pad: { x: 78, y: 243, r: 36 }, handEvery: 0.1,
-            line: 5, wantMin: 2, wantMax: 5, coinsPerScrap: 3, customerSpeed: 130 },
+  // trader: the pad is where you stand; handEvery is the time per piece the marine drops into the trader's crate.
+  // Customers buy from that crate even after he leaves: serveEvery is the time per piece, payAfter the pause before they pay.
+  trader: { x: 0, y: 235, radius: 34, pad: { x: 78, y: 243, r: 36 }, handEvery: 0.03, crate: { x: 6, y: 288 }, serveEvery: 0.05, payAfter: 0.2,
+            line: 5, wantMin: 2, wantMax: 5, coinsPerScrap: 3, customerSpeed: 220 },
   // Each list below is one entry per level. Marine upgrades start at the first value.
   turret: { cost: [30, 80, 180], range: [165, 185, 210], fireEvery: [0.6, 0.45, 0.32], damage: [1.5, 2.5, 4], radius: 17, behindPad: 44 },
   // Scrap from a turret's kills goes into the crate beside it. x is towards the reactor, y is up from the pad.

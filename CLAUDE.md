@@ -33,7 +33,8 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 8. Easy, medium and hard, picked on the start screen and remembered. Coins only go into a pad while the marine stands still.
 9. Roguelike runs: one revive, then a knockdown or a dead reactor ends the run. Cleared waves pay alloy, which buys permanent upgrades on the start screen (`perks` in `config.js`, saved in the browser as `sd-meta`).
 10. Sound effects and light background music with drums during waves. Separate on/off buttons on the start screen and pause menu, remembered in the browser.
-11. Runners (fast, weak) and brutes (slow, tough), plus Rush, Armored and Swarm waves (`waves.types` in `config.js`). Waves 5 and 8 are variations, then every second wave from 12.
+11. Fast drop-off: the marine empties his whole load into the trader's crate in about a second and can leave; customers keep buying from the crate and the coins fly to him.
+12. Runners (fast, weak) and brutes (slow, tough), plus Rush, Armored and Swarm waves (`waves.types` in `config.js`). Waves 5 and 8 are variations, then every second wave from 12.
 
 ## Next
 
