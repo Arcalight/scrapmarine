@@ -22,6 +22,10 @@ const stars = Array.from({ length: 90 }, () => ({ x: rnd(), y: rnd(), a: .6 + rn
 
 window.THEME = {
   text: { down: 'Marine down', pick: 'Walk over scrap to pick it up', carry: 'Stand on the trader\'s pad to sell your scrap', full: 'Full', build: 'Stand on a turret pad to build it',
+    wave: n => 'Wave ' + n, lastWave: 'Final wave', clear: n => 'Wave ' + n + ' clear!', next: (n, s) => 'Wave ' + n + ' in ' + s,
+    count: (n, of) => 'Wave ' + n + '/' + of, left: n => n + ' left',
+    win: { title: 'Reactor saved!', body: (n, t, k) => `You cleared all ${n} waves in ${t} and stopped ${k} bugs.` },
+    lose: { title: 'Reactor destroyed', body: (n, t, k) => `You reached wave ${n}, held out for ${t} and stopped ${k} bugs.` },
     pad: { turret: ['Turret', 'Turret 2', 'Turret 3'], damage: ['Damage', 'Damage 2', 'Damage 3'], carry: ['Carry', 'Carry 2', 'Carry 3'],
       reactor: ['Reactor', 'Reactor 2', 'Reactor 3'], walls: ['Walls', 'Walls 2', 'Walls 3'] },
     done: { turret: ['Turret built!', 'Turret level 2!', 'Turret maxed!'], damage: ['More damage!', 'More damage!', 'Damage maxed!'], carry: ['Bigger load!', 'Bigger load!', 'Carry maxed!'],

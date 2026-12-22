@@ -24,7 +24,9 @@ button{font:inherit;color:var(--ink);background:none;border:0;min-height:48px;bo
 button:focus-visible{outline:3px solid #a9ecff;outline-offset:2px}
 #pause{pointer-events:auto;width:48px;flex:none;background:var(--deep);display:grid;place-items:center}
 #hint,#downMsg{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);text-align:center;pointer-events:none;background:var(--deep);border-radius:16px;padding:12px 20px}
-#hint{top:calc(env(safe-area-inset-top,0px) + 72px)}
+.wave{display:flex;gap:10px;font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;text-shadow:0 2px 0 var(--deep)}.wave span{flex:none}
+#hint{top:calc(env(safe-area-inset-top,0px) + 86px)}
+#banner{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 166px);text-align:center;pointer-events:none;font:400 24px/1.1 "Lilita One",Nunito,sans-serif;text-shadow:0 3px 0 var(--deep),0 0 10px var(--deep)}#banner.big{font-size:44px}
 #downMsg{top:26%}#downMsg b{display:block;font:400 32px/1.1 "Lilita One",Nunito,sans-serif}
 #menu,#end{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,11,28,.7)}
 #menu>div,#end>div{width:min(100%,340px);background:var(--deep);border-radius:26px;padding:24px;display:grid;gap:14px}
@@ -38,6 +40,7 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
 <canvas id="view" aria-label="Game view"></canvas>
 <header>
   <div class="life">
+    <div class="wave"><span id="waveNo"></span><span id="waveLeft"></span></div>
     <div class="bar" aria-label="Marine health"><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7.5" fill="#f3ead9"/><ellipse cx="9" cy="8.5" rx="5" ry="3.8" fill="#2b4a63"/></svg><i><b id="hp"></b></i></div>
     <div class="bar" id="coreBar" aria-label="Reactor health"><svg width="16" height="16" aria-hidden="true"><rect x="3" y="10" width="10" height="6" rx="1.5" fill="#f3ead9"/><circle cx="8" cy="6.5" r="6.5" fill="#4fd3ff"/><circle cx="6" cy="4.5" r="2" fill="#fff"/></svg><i><b id="coreHp"></b></i></div>
   </div>
@@ -46,14 +49,15 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
   <button id="pause" aria-label="Pause and settings"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="5" height="16" rx="2"/><rect x="12" y="2" width="5" height="16" rx="2"/></svg></button>
 </header>
 <div id="hint">Drag your thumb anywhere to move</div>
+<div id="banner" hidden></div>
 <div id="downMsg" hidden><b>Marine down</b>Your scrap is where you fell<br>Back at the reactor in <span id="downIn">3</span></div>
 <div id="menu" hidden><div role="dialog" aria-label="Paused">
   <h1>Scrap Marine</h1><p>Paused</p><p>Bugs this run: <span id="kills">0</span><br>Most in one run: <span id="best">0</span></p>
   <div class="seg" role="group" aria-label="Controls"><button id="mStick" aria-pressed="true">Joystick</button><button id="mTap" aria-pressed="false">Tap to walk</button></div>
   <button id="resume">Keep playing</button><button id="restart">Start over</button>
 </div></div>
-<div id="end" hidden><div role="dialog" aria-label="Reactor destroyed">
-  <h1>Reactor destroyed</h1><p>You held out for <span id="endTime">0:00</span> and stopped <span id="endKills">0</span> bugs.</p>
+<div id="end" hidden><div role="dialog" aria-labelledby="endTitle">
+  <h1 id="endTitle"></h1><p id="endText"></p>
   <button id="again">Play again</button>
 </div></div>
 <script src="config.js"></script>

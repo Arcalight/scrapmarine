@@ -6,10 +6,10 @@ BRIEF.md is the original plan. Where it differs from this file, this file is rig
 
 ## Files
 
-- `config.js`: every balance number (costs, health, damage, spawn rates, pad positions)
+- `config.js`: every balance number (costs, health, damage, the wave list, pad positions)
 - `theme.js`: all art, in-game text and colors. Swapping it should be enough for a medieval version.
 - `game.js`: rules, movement, input, camera
-- `index.html`: page, health bars, pause menu, game-over screen
+- `index.html`: page, health bars, pause menu, win and game-over screen
 
 The scripts are ordinary script tags, loaded in the order config, theme, game. `game.js` calls `window.claude?.hot` to keep a run going when it is hosted as a Claude artifact; elsewhere it does nothing.
 
@@ -25,10 +25,10 @@ The scripts are ordinary script tags, loaded in the order config, theme, game. `
 4. Turret crates: a turret's kills go into the crate beside it, so there is less running around
 5. Walls: one pad raises all four sides, each side has its own health and restarts after breaking. The marine and customers walk through; bugs cannot.
 6. Reactor health and game over. Reactor upgrades add health and a long-range gun.
+7. Ten waves with a 12-second break between them, a wave counter, and a win screen. Each wave has its own line in `config.js`. An arrow points to the last few bugs when they are off screen.
 
 ## Next
 
-- Ten waves with a short break between them and a win screen (bugs currently spawn endlessly and speed up)
 - Fast weak bugs and slow tough bugs
 - Sound, with an on/off toggle
 

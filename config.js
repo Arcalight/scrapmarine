@@ -4,10 +4,22 @@ window.CONFIG = {
   core: { radius: 56, healDelay: 6, healPerSec: 4 },
   marine: { radius: 15, speed: 165, health: 100, range: 200, fireEvery: 0.3, damage: 1,
             boltSpeed: 640, respawn: 3, healDelay: 4, healPerSec: 6 },
-  bug: { radius: 15, speed: 72, speedJitter: 16, health: 3, bite: 9, coreBite: 2, biteEvery: 0.7,
+  bug: { radius: 15, speed: 72, speedJitter: 16, bite: 9, coreBite: 2, biteEvery: 0.7,
          hunters: 0.35, notice: 95, // share that always chase the marine; the rest go for the reactor unless he is this close
-         toughenEvery: 100, toughenMax: 5 }, // +1 health per this many seconds,
-  spawn: { startEvery: 1.3, endEvery: 0.6, rampOver: 240, max: 45 },
+  },
+  // One entry per wave: how many bugs, seconds between them, and health per bug. Clear the last wave to win.
+  // rest is the break after a wave is cleared; max is the most bugs alive at once; the first few of wave 1 are already on the map.
+  waves: { rest: 12, max: 45, list: [
+    { bugs: 10, every: 1.3,  health: 3 },
+    { bugs: 14, every: 1.2,  health: 3 },
+    { bugs: 18, every: 1.1,  health: 4 },
+    { bugs: 24, every: 1,    health: 5 },
+    { bugs: 30, every: 0.9,  health: 6 },
+    { bugs: 36, every: 0.8,  health: 8 },
+    { bugs: 42, every: 0.7,  health: 10 },
+    { bugs: 50, every: 0.65, health: 12 },
+    { bugs: 58, every: 0.6,  health: 14 },
+    { bugs: 70, every: 0.5,  health: 17 } ] },
   // scrap: chance of a second piece, how close you must be, and how many pieces fit on his back
   scrap: { extraChance: 0.3, pickup: 80, maxOnGround: 140 },
   // trader: the pad is where you stand; handEvery is the time per piece handed over
