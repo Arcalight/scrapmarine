@@ -36,10 +36,13 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 11. Fast drop-off: the marine empties his whole load into the trader's crate in about a second and can leave; customers keep buying from the crate and the coins fly to him.
 12. Runners (fast, weak) and brutes (slow, tough), plus Rush, Armored and Swarm waves (`waves.types` in `config.js`). Waves 5 and 8 are variations, then every second wave from 12.
 13. Carry has five levels. Maxed turret, damage and reactor pads stay open and sell endless "overcharge" boosts at a rising price (`overcharge` in `config.js`), so coins always have a use.
+14. Turret levels 4 and 5: the player picks fast, long range or splash per turret from buttons that appear while standing on the pad (`turret.kinds`).
+15. The damage pad goes on to faster fire, a double shot and piercing shots. Walls have two shock levels that hurt bugs as they bite.
+16. Collector drone pad: drones bring loose scrap to the trader. Turret crates still need the marine.
+17. Emergency buys from wave 8: Airstrike and Repair buttons on the right edge (Q and E on a keyboard). The price rises with each use in a run (`emergency`).
 
 ## Next
 
-- More late-wave upgrades, one step at a time: turret levels 4 and 5 with a choice of fast, long-range or splash; collector drone; marine weapons (faster fire, double shot, piercing); emergency buys (airstrike, reactor repair); shock walls (two more levels that hurt bugs)
 - Sectors: reaching a set wave unlocks a tougher sector, so growing stronger always has something to push against
 
 ## Ideas, not decided
