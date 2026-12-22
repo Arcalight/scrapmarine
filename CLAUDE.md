@@ -10,12 +10,15 @@ BRIEF.md is the original plan. Where it differs from this file, this file is rig
 - `theme.js`: all art, in-game text and colors. Swapping it should be enough for a medieval version.
 - `game.js`: rules, movement, input, camera
 - `index.html`: page, health bars, pause menu, win and game-over screen
+- `manifest.webmanifest`, `icons/`: home-screen name and icon
 
 The scripts are ordinary script tags, loaded in the order config, theme, game. `game.js` calls `window.claude?.hot` to keep a run going when it is hosted as a Claude artifact; elsewhere it does nothing.
 
 ## Run it
 
 `python3 -m http.server 8000 --bind 0.0.0.0`, then open http://localhost:8000. For a phone on the same Wi-Fi, use the computer's local IP address in place of localhost.
+
+Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub Pages (public repo Arcalight/scrapmarine). Pushing to `main` updates it.
 
 ## Done
 
