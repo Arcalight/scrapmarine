@@ -58,7 +58,10 @@ window.CONFIG = {
   // Walls: one energy wall per side. Bugs are stopped, the marine and customers walk through. A broken side restarts by itself.
   walls: { cost: [60, 140, 260], health: [180, 360, 640], left: -252, right: 252, top: -222, bottom: 364, healDelay: 4, healPerSec: 12, restart: 14 },
   damage: { cost: [40, 100, 200], value: [1, 1.5, 2, 3] },
-  carry: { cost: [25, 60, 120], value: [12, 18, 24, 32] },
+  carry: { cost: [25, 60, 120, 250, 450], value: [12, 18, 24, 32, 40, 50] },
+  // Overcharge: a maxed pad listed here keeps selling boosts without end. cost is the first boost's price, and each one costs grow times the last.
+  // damage is the share of that pad's own damage each boost adds (0.1 is +10%); reactorHealth is added by each reactor boost.
+  overcharge: { cost: { turret: 100, damage: 120, reactor: 120 }, grow: 1.15, damage: 0.1, reactorHealth: 40 },
   pads: [ { type: 'turret', x: -160, y: -90 }, { type: 'turret', x: 160, y: -90 }, { type: 'turret', x: -180, y: 75 }, { type: 'turret', x: 180, y: 75 },
           { type: 'damage', x: 198, y: 188 }, { type: 'carry', x: 198, y: 296 },
           { type: 'reactor', x: 0, y: -160, crate: { x: 48, y: -162 } }, { type: 'walls', x: -98, y: 102 } ],

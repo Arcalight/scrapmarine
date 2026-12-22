@@ -7,8 +7,9 @@ let m, bugs, bolts, bits, kills, time, spawnIn, started, target = null, best = 0
 let scrap, carry, stock, coins, line, flying, handIn, serveIn, lesson, selling = 0; // stock: scrap in the trader's crate; lesson: 0 move, 1 pick up, 2 sell, 3 build, 4 done
 let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, wave, diff = 'medium', revives = 0, banked = false, meta = { alloy: 0 }; // meta is kept between runs; banked means this run's alloy is paid out; wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
 const P = K.trader, blocks = [{ x: 0, y: 0, r: K.core.radius }, { x: P.x, y: P.y, r: P.radius }];
-const level = type => pads.find(p => p.type === type).level, cap = () => K.carry.value[level('carry')], perk = k => K.perks[k].add * (meta[k] || 0), power = () => K.damage.value[level('damage')] * (1 + perk('damage')), maxHp = () => K.marine.health + perk('health');
-const mount = p => ({ x: p.x, y: p.y - K.turret.behindPad }), price = p => K[p.type].cost[p.level]; // no price means maxed
+const level = type => pads.find(p => p.type === type).level, cap = () => K.carry.value[level('carry')], perk = k => K.perks[k].add * (meta[k] || 0), power = () => K.damage.value[level('damage')] * boosted(pads.find(p => p.type === 'damage')) * (1 + perk('damage')), maxHp = () => K.marine.health + perk('health');
+const mount = p => ({ x: p.x, y: p.y - K.turret.behindPad }), O = K.overcharge, boosted = p => 1 + O.damage * p.boost;
+const price = p => K[p.type].cost[p.level] || (O.cost[p.type] && Math.round(O.cost[p.type] * O.grow ** p.boost / 5) * 5); // maxed pads sell boosts; no price means nothing left to buy
 const block = p => blocks.push({ ...mount(p), r: K.turret.radius });
 const stick = { on: false, id: null, x: 0, y: 0, dx: 0, dy: 0 }, keys = new Set();
 const load = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
@@ -33,7 +34,7 @@ function reset() {
   m = newMarine(); bolts = []; bits = []; kills = 0; time = 0; spawnIn = 1; started = false; target = null;
   wave = { n: 0, left: 0, rest: 0, t: 0 };
   bugs = [newBug(-105, -190), newBug(120, -215), newBug(15, -265)]; wave.left = waveAt(0).bugs - bugs.length;
-  pads = K.pads.map(p => ({ ...p, level: 0, paid: 0, aim: Math.atan2(p.y, p.x), fire: 0, kick: 0, pop: 0, bin: 0 })); takeIn = 0; blocks.length = 2; floats = []; onPad = null;
+  pads = K.pads.map(p => ({ ...p, level: 0, boost: 0, paid: 0, aim: Math.atan2(p.y, p.x), fire: 0, kick: 0, pop: 0, bin: 0 })); takeIn = 0; blocks.length = 2; floats = []; onPad = null;
   core = { hp: coreMax(), hurt: 99 }; revives = K.revives + perk('revive'); banked = false; sides = [0, 1, 2, 3].map(() => ({ hp: 0, hurt: 9, off: 0, flash: 0 })); over = false; $('end').hidden = true;
   scrap = []; carry = 0; stock = 0; coins = perk('coins'); flying = []; handIn = 0; serveIn = 0; lesson = 0;
   line = Array.from({ length: P.line }, (_, i) => ({ ...newCustomer(), ...place(i) }));
@@ -54,6 +55,10 @@ function drop(x, y, n) {
 const fly = (kind, x, y, to, wait = 0) => flying.push({ kind, x, y, to, t: -wait });
 
 function build(p) {
+  if (!K[p.type].cost[p.level]) {
+    p.boost++; p.paid = 0; p.pop = .7; onFor = 0; shake = 3; sfx('build'); floats.push({ x: p.x, y: p.y - 60, s: T.text.boosted(p.type, O.damage, O.reactorHealth), t: 0 });
+    const at = p.type === 'turret' ? mount(p) : p; burst(at.x, at.y - 15, T.colors.boltGlow, 14, 200); if (p.type === 'reactor') core.hp += O.reactorHealth; return;
+  }
   const first = p.type === 'turret' && !p.level; floats.push({ x: p.x, y: p.y - 60, s: T.text.done[p.type][p.level], t: 0 });
   p.level++; p.paid = 0; p.pop = .7; onFor = 0; shake = 5; sfx('build');
   const at = p.type === 'turret' ? mount(p) : p; burst(at.x, at.y - 15, T.colors.trim, 14, 230); burst(at.x, at.y - 15, T.colors.suit, 10, 170);
@@ -75,7 +80,7 @@ function turrets(dt) {
     const L = p.level - 1, big = p.type === 'reactor', G = K[p.type], c = big ? { x: 0, y: 0 } : mount(p), lift = big ? 62 : 36; let near = null, nd = G.range[L];
     for (const b of bugs) { const d = dist(c, b); if (b.hp > 0 && d < nd) { nd = d; near = b; } }
     if (!near) continue; p.aim = Math.atan2(near.y - c.y + lift, near.x - c.x);
-    if (p.fire <= 0) { p.fire = G.fireEvery[L]; p.kick = 1; sfx(big ? 'cannon' : 'turret', loud(c)); bolts.push({ x: c.x + Math.cos(p.aim) * 24, y: c.y - lift + Math.sin(p.aim) * 24, dir: p.aim, left: G.range[L] * 1.4, from: p, dmg: G.damage[L], big: (big ? 1.5 : .8) + L * .25 }); }
+    if (p.fire <= 0) { p.fire = G.fireEvery[L]; p.kick = 1; sfx(big ? 'cannon' : 'turret', loud(c)); bolts.push({ x: c.x + Math.cos(p.aim) * 24, y: c.y - lift + Math.sin(p.aim) * 24, dir: p.aim, left: G.range[L] * 1.4, from: p, dmg: G.damage[L] * boosted(p), big: (big ? 1.5 : .8) + L * .25 }); }
   }
 }
 
@@ -135,7 +140,7 @@ function burst(x, y, color, n, power) {
   for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = power * (.3 + Math.random()); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .45, r: 2 + Math.random() * 4, color }); }
 }
 // Energy walls. Bugs are checked once a frame, after everything that can push them.
-const F = K.walls, GAP = 15, coreMax = () => K.reactor.health[level('reactor')] + perk('reactor'), wallMax = () => F.health[level('walls') - 1];
+const F = K.walls, GAP = 15, coreMax = () => K.reactor.health[level('reactor')] + O.reactorHealth * pads.find(p => p.type === 'reactor').boost + perk('reactor'), wallMax = () => F.health[level('walls') - 1];
 const inside = (x, y) => x > F.left - GAP && x < F.right + GAP && y > F.top - GAP && y < F.bottom + GAP;
 const sideOf = (x, y) => y <= F.top - GAP ? 0 : x >= F.right + GAP ? 1 : y >= F.bottom + GAP ? 2 : 3;
 const segments = [], posts = [];
@@ -292,8 +297,8 @@ function render() {
   for (const s of scrap) if (seen(s, 20)) { const h = Math.max(0, Math.sin(Math.min(1, s.age / .35) * Math.PI)) * 22; T.scrap(g, s.x, s.y - h, 1, s.turn); }
   for (const p of pads) if (price(p) && seen(p, 80)) at(p, () => T.pad(g, p, price(p), coins + p.paid >= price(p), p === onPad));
   if (onPad && onPad.type === 'walls') T.plan(g);
-  if (onPad && onPad.type === 'reactor') T.reach(g, K.reactor.range[onPad.level]);
-  if (onPad && onPad.type === 'turret') at(mount(onPad), () => T.reach(g, K.turret.range[onPad.level]));
+  if (onPad && onPad.type === 'reactor') T.reach(g, K.reactor.range[onPad.level] || K.reactor.range.at(-1));
+  if (onPad && onPad.type === 'turret') at(mount(onPad), () => T.reach(g, K.turret.range[onPad.level] || K.turret.range.at(-1)));
   const list = [{ y: P.y + 12, d: () => at(P, () => T.trader(g, clock, selling > 0)) }, { y: P.crate.y, d: () => at(P.crate, () => T.crate(g, stock, false)) }, { y: 18, d: () => at({ x: 0, y: 0 }, () => T.core(g, clock, level('reactor'), core.hp <= 0 || core.hurt < .15, pads.find(p => p.type === 'reactor').kick)) }];
   const W3 = level('walls');
   if (W3) {

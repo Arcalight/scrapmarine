@@ -31,10 +31,11 @@ window.THEME = {
     perks: { health: ['Tougher suit', n => `+${n} health`], damage: ['Hotter gun', n => `+${n * 100}% gun damage`], reactor: ['Reactor shell', n => `+${n} reactor health`],
       speed: ['Quick boots', n => `+${n * 100}% speed`], coins: ['Pocket money', n => `Start with +${n} coins`], revive: ['Spare suit', n => `+${n} revive per run`] },
     lose: { title: 'Reactor destroyed', down: 'Marine down', body: (n, t, k, d) => `You reached wave ${n} on ${d}, held out for ${t} and stopped ${k} bugs.` },
-    pad: { turret: ['Turret', 'Turret 2', 'Turret 3'], damage: ['Damage', 'Damage 2', 'Damage 3'], carry: ['Carry', 'Carry 2', 'Carry 3'],
+    pad: { turret: ['Turret', 'Turret 2', 'Turret 3'], damage: ['Damage', 'Damage 2', 'Damage 3'], carry: ['Carry', 'Carry 2', 'Carry 3', 'Carry 4', 'Carry 5'],
       reactor: ['Reactor', 'Reactor 2', 'Reactor 3'], walls: ['Walls', 'Walls 2', 'Walls 3'] },
-    done: { turret: ['Turret built!', 'Turret level 2!', 'Turret maxed!'], damage: ['More damage!', 'More damage!', 'Damage maxed!'], carry: ['Bigger load!', 'Bigger load!', 'Carry maxed!'],
-      reactor: ['Reactor gun online!', 'Stronger reactor!', 'Reactor maxed!'], walls: ['Walls up!', 'Stronger walls!', 'Walls maxed!'] } },
+    done: { turret: ['Turret built!', 'Turret level 2!', 'Turret maxed!'], damage: ['More damage!', 'More damage!', 'Damage maxed!'], carry: ['Bigger load!', 'Bigger load!', 'Bigger load!', 'Bigger load!', 'Carry maxed!'],
+      reactor: ['Reactor gun online!', 'Stronger reactor!', 'Reactor maxed!'], walls: ['Walls up!', 'Stronger walls!', 'Walls maxed!'] },
+    boost: n => 'Boost ' + n, boosted: (type, share, health) => `+${Math.round(share * 100)}% damage` + (type === 'reactor' ? `, +${health} health` : '') },
   // Sound recipes, played by sound.js. Each effect is a few notes: at is when it starts, from and to are pitch in Hz, time is seconds.
   // gap is the shortest time between two of the same effect; vary makes each one slightly different.
   sound: {
@@ -111,7 +112,7 @@ window.THEME = {
     else for (let i = 0; i < 3; i++) this.scrap(g, 0, 7 - i * 6, 1.05);
     this.coin(g, -13, v + 17, .95); g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = C.cliff;
     g.font = '400 19px "Lilita One",Nunito,sans-serif'; g.strokeText(left, -3, v + 18); g.fillStyle = afford ? '#ffd86b' : C.suit; g.fillText(left, -3, v + 18);
-    g.textAlign = 'center'; g.font = '800 14px Nunito,sans-serif'; g.lineWidth = 4; const s = this.text.pad[p.type][p.level]; g.strokeText(s, 0, v + 35); g.fillStyle = C.suit; g.fillText(s, 0, v + 35);
+    g.textAlign = 'center'; g.font = '800 14px Nunito,sans-serif'; g.lineWidth = 4; const s = this.text.pad[p.type][p.level] || this.text.boost(p.boost + 1); g.strokeText(s, 0, v + 35); g.fillStyle = C.suit; g.fillText(s, 0, v + 35);
   },
   crate(g, n, full) {
     oval(g, 6, 5, 21, 8, C.shadow); box(g, -17, -14, 34, 20, 4, '#5a3446'); 
