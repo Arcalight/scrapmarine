@@ -1,4 +1,4 @@
-// All art, names and colours. Swap this file to change the setting; game.js never draws a character itself.
+// All art, names, colours and sounds. Swap this file to change the setting; game.js never draws a character itself.
 {
 const TAU = Math.PI * 2;
 const C = { sky: '#140b1c', cliff: '#2a1430', ground: '#4b2747', patch: '#56304f', pit: '#36193a', lip: '#7a4767',
@@ -34,6 +34,42 @@ window.THEME = {
       reactor: ['Reactor', 'Reactor 2', 'Reactor 3'], walls: ['Walls', 'Walls 2', 'Walls 3'] },
     done: { turret: ['Turret built!', 'Turret level 2!', 'Turret maxed!'], damage: ['More damage!', 'More damage!', 'Damage maxed!'], carry: ['Bigger load!', 'Bigger load!', 'Carry maxed!'],
       reactor: ['Reactor gun online!', 'Stronger reactor!', 'Reactor maxed!'], walls: ['Walls up!', 'Stronger walls!', 'Walls maxed!'] } },
+  // Sound recipes, played by sound.js. Each effect is a few notes: at is when it starts, from and to are pitch in Hz, time is seconds.
+  // gap is the shortest time between two of the same effect; vary makes each one slightly different.
+  sound: {
+    volume: { effects: 1.6, calm: 1.3, fight: 1.5 },
+    effects: {
+      shot: { gap: .08, vary: .1, notes: [{ wave: 'triangle', from: 1250, to: 320, time: .09, vol: .13 }, { wave: 'noise', from: 3200, to: 900, time: .04, vol: .05 }] },
+      turret: { gap: .09, vary: .12, notes: [{ wave: 'square', cut: 2200, from: 760, to: 260, time: .09, vol: .06 }] },
+      cannon: { gap: .1, vary: .06, notes: [{ wave: 'sawtooth', cut: 1600, from: 520, to: 110, time: .22, vol: .13 }, { wave: 'noise', from: 1400, to: 300, time: .14, vol: .1 }] },
+      squish: { gap: .06, vary: .3, notes: [{ wave: 'noise', from: 1500, to: 350, time: .12, vol: .2, q: 1.6 }, { wave: 'sine', from: 420, to: 130, time: .11, vol: .14 }] },
+      pickup: { gap: .04, notes: [{ wave: 'triangle', from: 620, to: 930, time: .07, vol: .13 }] },
+      sell: { gap: .05, vary: .06, notes: [{ wave: 'triangle', from: 500, to: 380, time: .06, vol: .15 }] },
+      coins: { gap: .1, notes: [{ wave: 'square', cut: 4200, from: 988, time: .09, vol: .07 }, { wave: 'square', cut: 4200, from: 1319, time: .3, vol: .08, at: .08 }, { wave: 'sine', from: 2637, time: .25, vol: .04, at: .08 }] },
+      pay: { gap: .07, vary: .04, notes: [{ wave: 'sine', from: 1400, to: 1750, time: .05, vol: .09 }] },
+      build: { notes: [{ wave: 'noise', from: 500, to: 2600, time: .25, vol: .12 }, { wave: 'triangle', from: 392, time: .14, vol: .17 }, { wave: 'triangle', from: 523, time: .14, vol: .17, at: .09 }, { wave: 'triangle', from: 659, time: .14, vol: .17, at: .18 }, { wave: 'triangle', from: 1047, time: .45, vol: .17, at: .27 }] },
+      hurt: { gap: .2, vary: .1, notes: [{ wave: 'sawtooth', cut: 1400, from: 330, to: 140, time: .16, vol: .2 }, { wave: 'noise', from: 900, to: 300, time: .1, vol: .16 }] },
+      core: { gap: 1.1, notes: [{ wave: 'square', cut: 1500, from: 440, to: 330, time: .16, vol: .11 }, { wave: 'square', cut: 1500, from: 440, to: 330, time: .16, vol: .09, at: .2 }] },
+      zap: { gap: .14, vary: .3, notes: [{ wave: 'sawtooth', cut: 3000, from: 1500, to: 500, time: .07, vol: .05 }, { wave: 'noise', from: 5200, to: 2600, time: .06, vol: .06 }] },
+      wallDown: { gap: .3, notes: [{ wave: 'sawtooth', cut: 2200, from: 900, to: 90, time: .55, vol: .16 }, { wave: 'noise', from: 4000, to: 300, time: .5, vol: .16 }] },
+      down: { notes: [{ wave: 'triangle', from: 523, to: 494, time: .18, vol: .22 }, { wave: 'triangle', from: 392, to: 370, time: .18, vol: .22, at: .17 }, { wave: 'triangle', from: 294, to: 175, time: .55, vol: .24, at: .34 }] },
+      revive: { notes: [{ wave: 'sawtooth', cut: 1800, from: 160, to: 1100, time: .4, vol: .1 }, { wave: 'noise', from: 400, to: 3500, time: .5, vol: .15 }, { wave: 'triangle', from: 784, time: .4, vol: .15, at: .3 }] },
+      wave: { notes: [{ wave: 'sawtooth', cut: 1300, from: 220, time: .3, vol: .13, hold: .6 }, { wave: 'sawtooth', cut: 1300, from: 330, time: .6, vol: .14, at: .28, hold: .5 }, { wave: 'sawtooth', cut: 1300, from: 220, time: .6, vol: .1, at: .28, hold: .5 }] },
+      clear: { notes: [{ wave: 'triangle', from: 523, time: .16, vol: .17 }, { wave: 'triangle', from: 659, time: .16, vol: .17, at: .12 }, { wave: 'triangle', from: 784, time: .5, vol: .18, at: .24 }, { wave: 'sine', from: 1568, time: .5, vol: .06, at: .24 }] },
+      win: { notes: [[523, 0], [523, .15], [523, .3], [698, .45], [880, .75], [784, 1], [1047, 1.25]].flatMap(([from, at], i) => [{ wave: 'square', cut: 2600, from, at, time: i === 6 ? 1.3 : .28, vol: .09 }, { wave: 'triangle', from: from / 2, at, time: i === 6 ? 1.3 : .28, vol: .16 }]) },
+      lose: { notes: [{ wave: 'noise', filter: 'lowpass', from: 2400, to: 90, time: 1.3, vol: .3 }, ...[[440, 0], [392, .3], [349, .6], [220, .9]].map(([from, at], i) => ({ wave: 'triangle', from, at, time: i === 3 ? 1.2 : .34, vol: .2 }))] },
+      tap: { notes: [{ wave: 'sine', from: 660, to: 880, time: .05, vol: .12 }] },
+      buy: { notes: [{ wave: 'triangle', from: 659, time: .1, vol: .15 }, { wave: 'triangle', from: 988, time: .3, vol: .15, at: .08 }] } },
+    // Music: a loop of 8 chords played twice, with the tune only the second time. Notes are MIDI numbers and the first in each chord is the bass.
+    // Patterns have 16 steps to a bar: bass is semitones above the bass note, pluck picks a chord note, lead has 8 steps where 0 is silent. Drums only play during a wave.
+    music: { bpm: 92,
+      chords: [[45, 57, 60, 64, 67], [41, 57, 60, 65, 69], [48, 55, 60, 64, 67], [43, 55, 59, 62, 67], [45, 57, 60, 64, 67], [41, 57, 60, 65, 69], [38, 57, 60, 62, 65], [40, 56, 59, 62, 64]],
+      bass: '0.....0...0.....', pluck: ['0..1..2..3..2.1.', '3..2..1..2..3...'],
+      lead: [[76, 0, 0, 74, 72, 0, 69, 0], [72, 0, 0, 0, 0, 0, 0, 0], [76, 0, 0, 79, 76, 0, 72, 0], [74, 0, 0, 0, 0, 0, 0, 0], [76, 0, 0, 74, 72, 0, 69, 0], [81, 0, 0, 79, 77, 0, 72, 0], [74, 0, 72, 0, 69, 0, 72, 0], [71, 0, 0, 0, 68, 0, 0, 0]],
+      kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.xx',
+      voices: { pad: { wave: 'sawtooth', cut: 700, vol: .022, attack: .7, hold: .7 }, bass: { wave: 'triangle', time: .42, vol: .2 }, pluck: { wave: 'triangle', time: .32, vol: .1 }, lead: { wave: 'square', cut: 1500, time: .6, vol: .05, attack: .02 },
+        kick: { wave: 'sine', from: 170, to: 48, time: .16, vol: .3 }, snare: { wave: 'noise', from: 1900, to: 1300, time: .11, vol: .11 }, hat: { wave: 'noise', filter: 'highpass', from: 7500, time: .035, vol: .05 } } }
+  },
   colors: C, rocks,
 
   sky(g, w, h, cx, cy) {

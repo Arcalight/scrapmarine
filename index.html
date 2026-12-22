@@ -45,6 +45,7 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
 #perks b{font-size:14px;font-weight:800}#perks .cost{color:#8df0c4;font-weight:800}#perks button:disabled{background:#3a1c3e;cursor:default}#perks button:disabled .cost{color:#c3ab9d}
 #perks .pips{display:flex;gap:3px}#perks .pips i{width:12px;height:5px;border-radius:2px;background:#140b1c}#perks .pips i.on{background:var(--hot)}
 #lives{font:400 14px/1 "Lilita One",Nunito,sans-serif;text-shadow:0 2px 0 var(--deep)}
+.seg.sound{background:none;padding:0;gap:8px}.seg.sound button{background:#140b1c;color:#c3ab9d}.seg.sound [aria-pressed=true]{background:#4b2747;color:var(--ink)}
 .seg.three{grid-template-columns:1fr 1fr 1fr}
 #resume,#again,#play{background:var(--hot);color:#2a1008;font-weight:800;font-size:18px}#restart{background:#4b2747}
 </style>
@@ -67,6 +68,7 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
 <div id="menu" hidden><div role="dialog" aria-label="Paused">
   <h1>Scrap Marine</h1><p>Paused, on <span id="diffNow"></span></p><p>Bugs this run: <span id="kills">0</span><br>Most in one run: <span id="best">0</span><br>Earned so far: <span id="soFar"></span></p>
   <div class="seg" role="group" aria-label="Controls"><button id="mStick" aria-pressed="true">Joystick</button><button id="mTap" aria-pressed="false">Tap to walk</button></div>
+  <div class="seg sound" role="group" aria-label="Sound"><button data-sound="music" aria-pressed="true">Music <span>on</span></button><button data-sound="effects" aria-pressed="true">Effects <span>on</span></button></div>
   <button id="resume">Keep playing</button><button id="restart">End this run</button>
 </div></div>
 <div id="start" hidden><div role="dialog" aria-label="New game">
@@ -74,6 +76,7 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
   <div class="seg three" role="group" aria-label="Difficulty"><button data-diff="easy">Easy</button><button data-diff="medium">Medium</button><button data-diff="hard">Hard</button></div>
   <div class="purse" id="purse"></div><div id="perks"></div>
   <button id="play">Play</button>
+  <div class="seg sound" role="group" aria-label="Sound"><button data-sound="music" aria-pressed="true">Music <span>on</span></button><button data-sound="effects" aria-pressed="true">Effects <span>on</span></button></div>
 </div></div>
 <div id="end" hidden><div role="dialog" aria-labelledby="endTitle">
   <h1 id="endTitle"></h1><p id="endText"></p><div class="purse" id="endAlloy"></div>
@@ -81,6 +84,7 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
 </div></div>
 <script src="config.js"></script>
 <script src="theme.js"></script>
+<script src="sound.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

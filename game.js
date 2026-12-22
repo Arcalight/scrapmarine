@@ -1,5 +1,5 @@
 {
-const K = CONFIG, T = THEME, TAU = Math.PI * 2, $ = id => document.getElementById(id);
+const K = CONFIG, T = THEME, sfx = SOUND.play, TAU = Math.PI * 2, $ = id => document.getElementById(id);
 const cv = $('view'), g = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 1, H = 1, S = 1, mode = 'stick', paused = false, last = 0, clock = 0, shake = 0, nextId = 1;
@@ -13,7 +13,7 @@ const block = p => blocks.push({ ...mount(p), r: K.turret.radius });
 const stick = { on: false, id: null, x: 0, y: 0, dx: 0, dy: 0 }, keys = new Set();
 const load = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), loud = o => Math.max(.2, 1 - dist(o, m) / 700); // loud: things far from the marine sound quieter
 
 const waveAt = n => { const w = K.waves.list[n], d = K.difficulty[diff]; return { every: w.every, bugs: Math.round(w.bugs * d.bugs), health: Math.max(1, Math.round(w.health * d.health)) }; };
 const newBug = (x, y) => ({ id: nextId++, x, y, hp: waveAt(wave.n).health, dir: Math.atan2(-y, -x), hunter: Math.random() < K.bug.hunters, flash: 0, bite: 0, speed: K.bug.speed + (Math.random() - .5) * 2 * K.bug.speedJitter });
@@ -44,7 +44,7 @@ const fly = (kind, x, y, to, wait = 0) => flying.push({ kind, x, y, to, t: -wait
 
 function build(p) {
   const first = p.type === 'turret' && !p.level; floats.push({ x: p.x, y: p.y - 60, s: T.text.done[p.type][p.level], t: 0 });
-  p.level++; p.paid = 0; p.pop = .7; onFor = 0; shake = 5;
+  p.level++; p.paid = 0; p.pop = .7; onFor = 0; shake = 5; sfx('build');
   const at = p.type === 'turret' ? mount(p) : p; burst(at.x, at.y - 15, T.colors.trim, 14, 230); burst(at.x, at.y - 15, T.colors.suit, 10, 170);
   if (first) block(p);
   if (p.type === 'reactor') core.hp += K.reactor.health[p.level] - K.reactor.health[p.level - 1];
@@ -56,7 +56,7 @@ function spend(dt) {
   if (p !== onPad) { onPad = p; onFor = 0; payDebt = 0; }
   if (!p) return; if (m.moving) { onFor = 0; return; } onFor += dt; if (onFor < K.pad.wait || !coins) return;
   payDebt += Math.max(28, price(p) / K.pad.payOver) * dt; const n = Math.min(Math.floor(payDebt), coins, price(p) - p.paid);
-  if (n > 0) { payDebt -= n; coins -= n; p.paid += n; if (flying.length < 40) fly('coin', m.x, m.y - 24, { x: p.x, y: p.y }); if (p.paid >= price(p)) build(p); }
+  if (n > 0) { payDebt -= n; coins -= n; p.paid += n; sfx('pay', 1, p.paid / price(p) * 12); if (flying.length < 40) fly('coin', m.x, m.y - 24, { x: p.x, y: p.y }); if (p.paid >= price(p)) build(p); }
 }
 function turrets(dt) {
   for (const p of pads) {
@@ -64,7 +64,7 @@ function turrets(dt) {
     const L = p.level - 1, big = p.type === 'reactor', G = K[p.type], c = big ? { x: 0, y: 0 } : mount(p), lift = big ? 62 : 36; let near = null, nd = G.range[L];
     for (const b of bugs) { const d = dist(c, b); if (b.hp > 0 && d < nd) { nd = d; near = b; } }
     if (!near) continue; p.aim = Math.atan2(near.y - c.y + lift, near.x - c.x);
-    if (p.fire <= 0) { p.fire = G.fireEvery[L]; p.kick = 1; bolts.push({ x: c.x + Math.cos(p.aim) * 24, y: c.y - lift + Math.sin(p.aim) * 24, dir: p.aim, left: G.range[L] * 1.4, from: p, dmg: G.damage[L], big: (big ? 1.5 : .8) + L * .25 }); }
+    if (p.fire <= 0) { p.fire = G.fireEvery[L]; p.kick = 1; sfx(big ? 'cannon' : 'turret', loud(c)); bolts.push({ x: c.x + Math.cos(p.aim) * 24, y: c.y - lift + Math.sin(p.aim) * 24, dir: p.aim, left: G.range[L] * 1.4, from: p, dmg: G.damage[L], big: (big ? 1.5 : .8) + L * .25 }); }
   }
 }
 
@@ -75,25 +75,25 @@ function economy(dt) {
   for (const s of scrap) {
     s.age += dt; const d = Math.hypot(m.x - s.x, m.y - s.y);
     if (!m.down && s.age > .35 && d < K.scrap.pickup && carry < cap()) {
-      if (d < 16) { s.taken = true; carry++; if (lesson < 2) { lesson = 2; teach(); } }
+      if (d < 16) { s.taken = true; carry++; sfx('pickup', 1, carry / cap() * 9); if (lesson < 2) { lesson = 2; teach(); } }
       else { const v = 330 * dt / d; s.x += (m.x - s.x) * Math.min(1, v); s.y += (m.y - s.y) * Math.min(1, v); }
     } else { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= .9; s.vy *= .9; }
   }
   scrap = scrap.filter(s => !s.taken); takeIn -= dt;
   if (!m.down && takeIn <= 0 && carry < cap()) {
     const p = pads.find(p => p.bin && dist(crate(p), m) < K.crate.reach);
-    if (p) { const c = crate(p); p.bin--; carry++; takeIn = K.crate.takeEvery; fly('scrap', c.x, c.y - 14, null); if (lesson < 2) { lesson = 2; teach(); } }
+    if (p) { const c = crate(p); p.bin--; carry++; sfx('pickup', 1, carry / cap() * 9); takeIn = K.crate.takeEvery; fly('scrap', c.x, c.y - 14, null); if (lesson < 2) { lesson = 2; teach(); } }
   }
   if (scrap.length && lesson === 0 && started) { lesson = 1; teach(); }
   const front = line.find(c => !c.gone), pad = P.pad; handIn -= dt; selling = Math.max(0, selling - dt);
   if (!m.down && carry && handIn <= 0 && front && !front.moving && front.got < front.want && Math.hypot(m.x - pad.x, (m.y - pad.y) / .72) < pad.r + 6) {
-    handIn = P.handEvery; carry--; front.got++; selling = .3; fly('scrap', m.x + m.back * 17, m.y - 27 - carry * 5, { x: front.x + 8, y: front.y - 20 });
+    handIn = P.handEvery; carry--; front.got++; sfx('sell'); selling = .3; fly('scrap', m.x + m.back * 17, m.y - 27 - carry * 5, { x: front.x + 8, y: front.y - 20 });
     if (front.got === front.want) front.pay = .42;
   }
   let i = 0;
   for (const c of line) {
     if (c.pay > 0 && (c.pay -= dt) <= 0) {
-      const n = c.want * P.coinsPerScrap; coins += n; c.gone = .01; if (lesson < 3) { lesson = 3; teach(); }
+      const n = c.want * P.coinsPerScrap; coins += n; c.gone = .01; sfx('coins'); if (lesson < 3) { lesson = 3; teach(); }
       for (let j = 0; j < Math.min(n, 12); j++) fly('coin', c.x, c.y - 24, null, j * .13);
     }
     const to = c.gone ? { x: P.x - 60 - c.gone * 80, y: P.y + 58 } : place(i++);
@@ -141,15 +141,15 @@ function guard(dt) {
       const k = sideOf(b.px, b.py), s = sides[k];
       if (s.off <= 0) {
         if (k === 0) b.y = F.top - GAP; else if (k === 1) b.x = F.right + GAP; else if (k === 2) b.y = F.bottom + GAP; else b.x = F.left - GAP;
-        if (b.bite <= 0) { b.bite = K.bug.biteEvery; s.hp -= K.bug.bite; s.hurt = 0; s.flash = .07; burst(b.x + Math.cos(b.dir) * 16, b.y + Math.sin(b.dir) * 16, T.colors.boltGlow, 3, 90);
-          if (s.hp <= 0) { s.hp = 0; s.off = F.restart; shake = 7; for (const p of posts) if (p.s === k) burst(p.x, p.y - 20, T.colors.boltGlow, 5, 150); } }
+        if (b.bite <= 0) { b.bite = K.bug.biteEvery; s.hp -= K.bug.bite; s.hurt = 0; s.flash = .07; sfx('zap', loud(b)); burst(b.x + Math.cos(b.dir) * 16, b.y + Math.sin(b.dir) * 16, T.colors.boltGlow, 3, 90);
+          if (s.hp <= 0) { s.hp = 0; s.off = F.restart; shake = 7; sfx('wallDown'); for (const p of posts) if (p.s === k) burst(p.x, p.y - 20, T.colors.boltGlow, 5, 150); } }
       }
     }
     b.px = b.x; b.py = b.y;
   }
 }
 function hitCore(b) {
-  b.bite = K.bug.biteEvery; core.hp -= K.bug.coreBite; core.hurt = 0; shake = Math.max(shake, 3); burst(b.x + Math.cos(b.dir) * 14, b.y + Math.sin(b.dir) * 14, T.colors.trim, 4, 110);
+  b.bite = K.bug.biteEvery; core.hp -= K.bug.coreBite; core.hurt = 0; sfx('core'); shake = Math.max(shake, 3); burst(b.x + Math.cos(b.dir) * 14, b.y + Math.sin(b.dir) * 14, T.colors.trim, 4, 110);
   if (core.hp > 0) return;
   core.hp = 0; finish(false);
 }
@@ -157,7 +157,7 @@ const earned = () => { const n = wave.n + (won || wave.rest > 0); return Math.ce
 const saveMeta = () => save('sd-meta', JSON.stringify(meta));
 function bank() { if (banked) return; banked = true; meta.alloy += earned(); saveMeta(); }
 function finish(win) {
-  if (over) return; over = true; won = win; bank(); if (win) core.hurt = 99; shake = win ? 6 : 14;
+  if (over) return; over = true; won = win; bank(); if (win) core.hurt = 99; shake = win ? 6 : 14; sfx(win ? 'win' : 'lose');
   if (win || core.hp <= 0) for (const c of [T.colors.boltGlow, T.colors.trim, T.colors.suit]) burst(0, -40, c, 26, 480);
   $('downMsg').hidden = true; $('hint').hidden = true; hud(); setTimeout(() => { if (over) showEnd(); }, win ? 1500 : 900);
 }
@@ -167,14 +167,14 @@ function showEnd() {
 }
 function waves(dt) {
   if (over) return; const w = waveAt(wave.n); wave.t += dt;
-  if (wave.rest > 0) { wave.rest -= dt; if (wave.rest <= 0) { wave = { n: wave.n + 1, left: waveAt(wave.n + 1).bugs, rest: 0, t: 0 }; spawnIn = 1; } return; }
-  if (!wave.left && !bugs.length) { if (wave.n === K.waves.list.length - 1) finish(true); else { wave.rest = K.waves.rest; wave.t = 0; } return; }
+  if (wave.rest > 0) { wave.rest -= dt; if (wave.rest <= 0) { wave = { n: wave.n + 1, left: waveAt(wave.n + 1).bugs, rest: 0, t: 0 }; spawnIn = 1; sfx('wave'); } return; }
+  if (!wave.left && !bugs.length) { if (wave.n === K.waves.list.length - 1) finish(true); else { wave.rest = K.waves.rest; wave.t = 0; sfx('clear'); } return; }
   spawnIn -= dt; if (spawnIn > 0 || !wave.left) return;
   spawnIn = w.every; if (bugs.length < K.waves.max && !m.down && spawn()) wave.left--;
 }
 const crate = p => p.crate || ({ x: p.x - Math.sign(p.x) * K.crate.x, y: p.y - K.crate.y });
 function kill(b, by) {
-  b.hp = 0; kills++; const n = 1 + (Math.random() < K.scrap.extraChance);
+  b.hp = 0; kills++; sfx('squish', loud(b)); const n = 1 + (Math.random() < K.scrap.extraChance);
   if (by && by.bin < K.crate.holds) { by.bin = Math.min(K.crate.holds, by.bin + n); const c = crate(by); for (let i = 0; i < n; i++) fly('scrap', b.x, b.y, { x: c.x, y: c.y - 12 }, i * .2); } else drop(b.x, b.y, n);
   burst(b.x, b.y, T.colors.goo, 9, 150); burst(b.x, b.y, T.colors.shell, 5, 190); }
 function spawn() {
@@ -200,7 +200,7 @@ function update(dt) {
   bits = bits.filter(p => p.life > 0);
   const M = K.marine, [dx, dy] = m.down || over ? [0, 0] : wish();
   m.moving = Math.hypot(dx, dy) > .05;
-  if (m.moving) { walk(m, dx, dy, M.speed * (1 + perk('speed')) * dt, M.radius); m.walk += dt; started = true; }
+  if (m.moving) { walk(m, dx, dy, M.speed * (1 + perk('speed')) * dt, M.radius); m.walk += dt; if (!started) sfx('wave'); started = true; }
   m.back += ((Math.cos(m.aim) < 0 ? 1 : -1) - m.back) * Math.min(1, dt * 12);
   economy(dt);
   if (!started || over) return;
@@ -208,7 +208,7 @@ function update(dt) {
   if (m.down) {
     m.down = Math.max(0, m.down - dt); $('downIn').textContent = Math.ceil(m.down) || 1;
     if (!m.down) { // back up, with a shockwave to clear the reactor
-      m = newMarine(); $('downMsg').hidden = true; shake = 8; burst(0, 0, T.colors.boltGlow, 30, 420);
+      m = newMarine(); $('downMsg').hidden = true; shake = 8; sfx('revive'); burst(0, 0, T.colors.boltGlow, 30, 420);
       for (const b of bugs) if (Math.hypot(b.x, b.y) < K.respawnBlast) kill(b);
     }
   } else {
@@ -217,7 +217,7 @@ function update(dt) {
     for (const b of bugs) { const d = dist(m, b); if (b.hp > 0 && d < nd) { nd = d; near = b; } }
     if (near) {
       m.aim = Math.atan2(near.y - m.y + 17, near.x - m.x);
-      if (m.fire <= 0) { m.fire = M.fireEvery; m.kick = 1; bolts.push({ x: m.x + Math.cos(m.aim) * 34, y: m.y - 17 + Math.sin(m.aim) * 34, dir: m.aim, left: M.range * 1.4, dmg: power(), big: 1 + level('damage') * .25 }); }
+      if (m.fire <= 0) { m.fire = M.fireEvery; m.kick = 1; sfx('shot'); bolts.push({ x: m.x + Math.cos(m.aim) * 34, y: m.y - 17 + Math.sin(m.aim) * 34, dir: m.aim, left: M.range * 1.4, dmg: power(), big: 1 + level('damage') * .25 }); }
     } else if (m.moving) m.aim = Math.atan2(dy, dx);
   }
   turrets(dt);
@@ -239,9 +239,9 @@ function update(dt) {
     b.dir = Math.atan2(m.y - b.y, m.x - b.x);
     if (d > K.bug.radius + M.radius) walk(b, Math.cos(b.dir), Math.sin(b.dir), b.speed * dt, K.bug.radius);
     else if (b.bite <= 0 && b.hp > 0) {
-      b.bite = K.bug.biteEvery; m.hp -= K.bug.bite; m.hurt = 0; shake = 5; burst(m.x, m.y - 18, T.colors.trim, 5, 110);
+      b.bite = K.bug.biteEvery; m.hp -= K.bug.bite; m.hurt = 0; sfx('hurt'); shake = 5; burst(m.x, m.y - 18, T.colors.trim, 5, 110);
       if (m.hp <= 0) { m.hp = 0; m.down = M.respawn; drop(m.x, m.y, carry); carry = 0; target = null; burst(m.x, m.y - 15, T.colors.suit, 16, 200);
-        if (revives > 0) { revives--; $('livesLeft').textContent = T.text.revives(revives); $('downMsg').hidden = false; } else finish(false); }
+        if (revives > 0) { revives--; sfx('down'); $('livesLeft').textContent = T.text.revives(revives); $('downMsg').hidden = false; } else finish(false); }
     }
   }
   bugs = bugs.filter(b => b.hp > 0);
@@ -315,7 +315,7 @@ function render() {
 }
 function frame(now) {
   const dt = Math.min(.034, (now - last) / 1000 || 0); last = now;
-  if (!paused) update(dt); render(); requestAnimationFrame(frame);
+  if (!paused) update(dt); SOUND.mood(over && !paused ? 'off' : paused || !started || wave.rest > 0 ? 'calm' : 'fight'); render(); requestAnimationFrame(frame);
 }
 function resize() {
   const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width || 1; H = r.height || 1;
@@ -338,10 +338,12 @@ function shop() {
     add('span', 'cost', cost ? T.text.alloy(cost) : T.text.maxed); b.disabled = !cost || meta.alloy < cost; b.dataset.perk = k; b.onclick = () => buy(k); return b;
   }));
 }
-function buy(k) { const n = meta[k] || 0, cost = K.perks[k].cost[n]; if (!cost || meta.alloy < cost) return; meta.alloy -= cost; meta[k] = n + 1; saveMeta(); reset(); shop(); }
+function buy(k) { const n = meta[k] || 0, cost = K.perks[k].cost[n]; if (!cost || meta.alloy < cost) return; meta.alloy -= cost; meta[k] = n + 1; sfx('buy'); saveMeta(); reset(); shop(); }
 function openStart() { reset(); shop(); pause(false); paused = true; $('start').hidden = false; $('play').focus(); }
 function play() { reset(); $('start').hidden = true; paused = false; }
 function pause(v) { if (!$('start').hidden || (v && over)) return; paused = v; $('menu').hidden = !v; stick.on = false; keys.clear(); if (v) $('resume').focus(); }
+const sounds = [...document.querySelectorAll('[data-sound]')];
+function setSound(kind, v) { SOUND.set(kind, v); save('sd-' + kind, v ? 'on' : 'off'); for (const b of sounds) if (b.dataset.sound === kind) { b.setAttribute('aria-pressed', v); b.lastElementChild.textContent = v ? 'on' : 'off'; } }
 function aimTap(e) {
   if (m.down) return; const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left - W / 2) / S + m.x, y = (e.clientY - r.top - H / 2) / S + m.y - 10;
   target = { x, y }; keepOut(target, K.marine.radius + 2);
@@ -364,12 +366,14 @@ addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden && started) pause(true); });
 $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('restart').onclick = () => { bank(); openStart(); }; $('play').onclick = play; for (const b of diffs) b.onclick = () => setDiff(b.dataset.diff);
-$('again').onclick = openStart;
+$('again').onclick = openStart; for (const b of sounds) b.onclick = () => setSound(b.dataset.sound, !SOUND.on[b.dataset.sound]);
+document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !b.dataset.perk) sfx('tap'); });
 $('mStick').onclick = () => setMode('stick'); $('mTap').onclick = () => setMode('tap');
 const sizer = new ResizeObserver(resize); sizer.observe(cv);
 
 function start(d) {
   try { const s = JSON.parse(load('sd-meta', '{}')); for (const k of ['alloy', ...Object.keys(K.perks)]) meta[k] = Math.max(0, Math.floor(+s?.[k] || 0)); for (const k in K.perks) meta[k] = Math.min(meta[k], K.perks[k].cost.length); } catch {}
+  for (const k in SOUND.on) setSound(k, load('sd-' + k, 'on') !== 'off');
   best = +load('sd-best', 0) || 0; setDiff(d?.diff ?? load('sd-diff', 'medium')); reset(); setMode(load('sd-mode', 'stick') === 'tap' ? 'tap' : 'stick');
   if (d && d.m) { m = d.m; bugs = d.bugs; kills = d.kills; time = d.time; nextId = d.nextId; started = d.started; if (d.line) ({ scrap, carry, coins, line, lesson } = d); if (d.pads) { pads = pads.map((p, i) => ({ ...p, ...d.pads[i], ...K.pads[i] })); for (const p of pads) if (p.type === 'turret' && p.level) block(p); }
     if (d.core) ({ core, sides, over } = d); if (d.wave) ({ wave, won, spawnIn } = d); if (d.banked !== undefined) ({ revives, banked } = d); if (over) showEnd(); teach(); $('downMsg').hidden = !m.down; hud(); if (started) pause(true); hud(); }
