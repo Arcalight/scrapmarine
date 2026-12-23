@@ -40,7 +40,8 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 15. The damage pad goes on to faster fire, a double shot and piercing shots. Walls have two shock levels that hurt bugs as they bite.
 16. Collector drone pad: drones bring loose scrap to the trader. Turret crates still need the marine.
 17. Emergency buys from wave 8: Airstrike and Repair buttons on the right edge (Q and E on a keyboard). The price rises with each use in a run (`emergency`).
-18. Late bugs: spitters (from wave 30) stop outside the walls and lob acid over them at the reactor or the marine, who can sidestep it. Splitters (from wave 31) break into three small bugs. Both join every wave type (`waves.endless.late`, `bug.kinds`), and bug health grows more slowly from wave 30 to make room for them (`slowFrom`, `slowHealth`).
+18. More alloy upgrades: turret power, stronger walls, head start (turrets already built) and free airstrikes. Once every upgrade is maxed, five of them sell endless ranks (`rank` and `ranks` in `config.js`).
+19. Late bugs: spitters (from wave 30) stop outside the walls and lob acid over them at the reactor or the marine, who can sidestep it. Splitters (from wave 31) break into three small bugs. Both join every wave type (`waves.endless.late`, `bug.kinds`), and bug health grows more slowly from wave 30 to make room for them (`slowFrom`, `slowHealth`).
 
 ## Next
 

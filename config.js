@@ -22,14 +22,21 @@ window.CONFIG = {
   // Alloy is kept between runs. Clearing wave n pays n + base, and every 10th wave pays the milestone bonus on top; difficulty multiplies the total.
   alloy: { base: 1, every: 10, milestone: 25 },
   revives: 1, // per run, before upgrades; the next knockdown ends the run
-  // Permanent upgrades: add is what each level gives, cost has one entry per level. damage and speed are shares, so 0.1 is +10%.
+  // Permanent upgrades: add is what each level gives, cost has one entry per level. damage, speed, turret and walls are shares, so 0.1 is +10%.
+  // head is turrets already built when a run starts; strike is free airstrikes per run.
+  // Once every upgrade is maxed, the ones with a rank keep selling small ranks without end: rank is what each gives, ranks sets their price.
   perks: {
-    health:  { add: 20,   cost: [8, 16, 28, 45, 70] },
-    damage:  { add: 0.15, cost: [8, 18, 32, 50, 75] },
-    reactor: { add: 50,   cost: [6, 14, 25, 40, 60] },
+    health:  { add: 20,   cost: [8, 16, 28, 45, 70], rank: 5 },
+    damage:  { add: 0.15, cost: [8, 18, 32, 50, 75], rank: 0.03 },
+    reactor: { add: 50,   cost: [6, 14, 25, 40, 60], rank: 15 },
     speed:   { add: 0.05, cost: [10, 25, 50] },
     coins:   { add: 15,   cost: [6, 14, 28, 45] },
-    revive:  { add: 1,    cost: [35, 90] } },
+    revive:  { add: 1,    cost: [35, 90] },
+    turret:  { add: 0.1,  cost: [100, 180, 300, 450, 650], rank: 0.02 },
+    walls:   { add: 0.15, cost: [80, 140, 220, 320, 450], rank: 0.03 },
+    head:    { add: 1,    cost: [100, 200, 350, 500] },
+    strike:  { add: 1,    cost: [150, 350, 700] } },
+  ranks: { cost: 200, grow: 1.15 }, // each upgrade's ranks have their own price: the first costs this, each one after costs grow times the last
   waves: { rest: 12, max: 45, list: [
     { bugs: 10, every: 1.3,  health: 3 },
     { bugs: 14, every: 1.2,  health: 3 },
