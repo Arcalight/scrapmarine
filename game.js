@@ -467,7 +467,7 @@ function shop() {
 }
 function buy(k) { const n = meta[k] || 0, cost = perkCost(k); if (!cost || meta.alloy < cost) return; meta.alloy -= cost; meta[k] = n + 1; sfx('buy'); saveMeta(); reset(); shop(); }
 const onHome = () => !$('home').hidden || !$('start').hidden; // the home picture is showing instead of the game
-function openHome() { openStart(); $('start').hidden = true; $('homeBest').textContent = T.text.homeBest(bestWave(), diffName()); $('homeAlloy').textContent = T.text.alloy(meta.alloy); $('home').hidden = false; measure(); }
+function openHome() { openStart(); $('start').hidden = true; $('homeBest').textContent = T.text.homeBest(bestWave(), diffName(), from); $('homeAlloy').textContent = T.text.alloy(meta.alloy); $('home').hidden = false; measure(); }
 function openStart() { reset(); shop(); showBest(); pause(false); paused = true; $('home').hidden = true; $('start').hidden = false; $('startScroll').scrollTop = 0; $('play').focus({ preventScroll: true }); }
 function play() { reset(); $('start').hidden = $('home').hidden = true; paused = false; }
 function pause(v) { if (onHome() || (v && over)) return; paused = v; $('menu').hidden = !v; if (v) showTally('menuTally'); stick.on = false; keys.clear(); if (v) $('resume').focus(); }
