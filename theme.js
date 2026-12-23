@@ -43,7 +43,7 @@ window.THEME = {
     done: { turret: ['Turret built!', 'Turret level 2!', 'Turret level 3!', 'Turret level 4!', 'Turret maxed!'], damage: ['More damage!', 'More damage!', 'More damage!', 'Faster fire!', 'Double shot!', 'Piercing shots!'], carry: ['Bigger load!', 'Bigger load!', 'Bigger load!', 'Bigger load!', 'Carry maxed!'],
       reactor: ['Reactor gun online!', 'Stronger reactor!', 'Reactor maxed!'], walls: ['Walls up!', 'Stronger walls!', 'Stronger walls!', 'Shock walls!', 'Walls maxed!'], drone: ['Drone online!', 'Faster drone!', 'Second drone!'] },
     kinds: { fast: ['Fast', 'Rapid shots'], long: ['Long range', 'Hard hits from far away'], splash: ['Splash', 'Hits a whole group'] }, airstrike: 'Airstrike', repair: 'Repair', repaired: 'Reactor repaired!',
-    homeBest: (n, d) => d + (n ? ', best wave ' + n : ''),
+    homeBest: (n, d, from) => d + (from > 1 ? ', from wave ' + from : '') + (n ? ', best wave ' + n : ''),
     boost: n => 'Boost ' + n, boosted: (type, share, health) => `+${Math.round(share * 100)}% damage` + (type === 'reactor' ? `, +${health} health` : '') },
   // Sound recipes, played by sound.js. Each effect is a few notes: at is when it starts, from and to are pitch in Hz, time is seconds.
   // gap is the shortest time between two of the same effect; vary makes each one slightly different.
