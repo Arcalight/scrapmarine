@@ -40,6 +40,7 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 15. The damage pad goes on to faster fire, a double shot and piercing shots. Walls have two shock levels that hurt bugs as they bite.
 16. Collector drone pad: drones bring loose scrap to the trader. Turret crates still need the marine.
 17. Emergency buys from wave 8: Airstrike and Repair buttons on the right edge (Q and E on a keyboard). The price rises with each use in a run (`emergency`).
+18. More alloy upgrades: turret power, stronger walls, head start (turrets already built) and free airstrikes. Once every upgrade is maxed, five of them sell endless ranks (`rank` and `ranks` in `config.js`).
 
 ## Next
 
