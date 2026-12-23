@@ -37,7 +37,11 @@ window.CONFIG = {
     head:    { add: 1,    cost: [100, 200, 350, 500] },
     strike:  { add: 1,    cost: [150, 350, 700] } },
   ranks: { cost: 200, grow: 1.15 }, // each upgrade's ranks have their own price: the first costs this, each one after costs grow times the last
-  waves: { rest: 12, max: 45, list: [
+  // Starting later: every `every`th wave the player has reached on that difficulty can be picked on the start screen.
+  // coins is the share of what the skipped waves would have paid; prep is the building time, in seconds per skipped wave. Skipped waves pay no alloy.
+  later: { every: 10, coins: 0.7, prep: 4 },
+  // skip: "Next wave" ends the break early for coins. It is the share of the coming wave's coins paid for skipping a whole break, less if part of it is gone.
+  waves: { rest: 12, skip: 0.15, max: 45, list: [
     { bugs: 10, every: 1.3,  health: 3 },
     { bugs: 14, every: 1.2,  health: 3 },
     { bugs: 18, every: 1.1,  health: 4 },

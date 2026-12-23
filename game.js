@@ -6,7 +6,7 @@ let room = [0, 0]; // where the home screen's title ends and its buttons begin
 let W = 1, H = 1, S = 1, mode = 'stick', paused = false, last = 0, clock = 0, shake = 0, nextId = 1;
 let m, bugs, born = [], spits = [], bolts, bits, kills, time, spawnIn, started, target = null, best = 0;
 let scrap, carry, stock, coins, line, flying, handIn, serveIn, lesson, selling = 0; // stock: scrap in the trader's crate; lesson: 0 move, 1 pick up, 2 sell, 3 build, 4 done
-let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, drones = [], rings = [], bombs = [], bombIn = 0, used = {}, wave, diff = 'medium', revives = 0, banked = 0, meta = { alloy: 0 }; // meta is kept between runs; banked is how much of this run's alloy is already saved; born: bugs that join on the next frame; wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
+let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, drones = [], rings = [], bombs = [], bombIn = 0, used = {}, wave, diff = 'medium', revives = 0, banked = 0, meta = { alloy: 0 }, from = 1; // from: the wave this run starts at, as the player sees it; meta is kept between runs; banked is how much of this run's alloy is already saved; born: bugs that join on the next frame; wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
 const P = K.trader, blocks = [{ x: 0, y: 0, r: K.core.radius }, { x: P.x, y: P.y, r: P.radius }];
 const level = type => pads.find(p => p.type === type).level, cap = () => K.carry.value[level('carry')], perk = k => { const p = K.perks[k], n = meta[k] || 0, l = Math.min(n, p.cost.length); return p.add * l + (p.rank || 0) * (n - l); }, power = () => K.damage.value[level('damage')] * boosted(pads.find(p => p.type === 'damage')) * (1 + perk('damage')), maxHp = () => K.marine.health + perk('health');
 const mount = p => ({ x: p.x, y: p.y - K.turret.behindPad }), O = K.overcharge, boosted = p => 1 + O.damage * p.boost;
@@ -43,6 +43,7 @@ function reset() {
   core = { hp: coreMax(), hurt: 99 }; revives = K.revives + perk('revive'); banked = 0; sides = [0, 1, 2, 3].map(() => ({ hp: 0, hurt: 9, off: 0, flash: 0 })); over = false; $('end').hidden = true;
   scrap = []; carry = 0; stock = 0; coins = perk('coins'); flying = []; handIn = 0; serveIn = 0; lesson = ready.length ? 4 : 0;
   line = Array.from({ length: P.line }, (_, i) => ({ ...newCustomer(), ...place(i) }));
+  if (from > 1) { wave = { n: from - 2, left: 0, rest: K.later.prep * (from - 1), t: 9, prep: true }; bugs = []; coins += headCoins(); lesson = 4; }
   $('downMsg').hidden = true; teach(); hud();
 }
 const place = i => ({ x: P.x - 62 - i * 36, y: P.y + 8 });
@@ -229,7 +230,16 @@ function acid(dt) {
   spits = spits.filter(s => s.left > 0);
 }
 const milestone = n => n % K.alloy.every === 0; // n is a wave number as the player sees it
-const earned = () => { const n = wave.n + (wave.rest > 0); return Math.ceil((n * (n + 1) / 2 + n * K.alloy.base + Math.floor(n / K.alloy.every) * K.alloy.milestone) * K.difficulty[diff].alloy); };
+const paid = n => n * (n + 1) / 2 + n * K.alloy.base + Math.floor(n / K.alloy.every) * K.alloy.milestone; // alloy for clearing waves 1 to n, before difficulty
+const earned = () => Math.ceil((paid(wave.n + (wave.rest > 0)) - paid(from - 1)) * K.difficulty[diff].alloy);
+const waveCoins = n => waveAt(n).bugs * (1 + K.scrap.extraChance) * P.coinsPerScrap; // roughly what wave n (from 0) pays
+const headCoins = () => { let c = 0; for (let n = 0; n < from - 1; n++) c += waveCoins(n); return Math.round(c * K.later.coins / 10) * 10; };
+const skipCoins = () => wave.prep ? 0 : Math.round(waveCoins(wave.n + 1) * K.waves.skip * wave.rest / K.waves.rest);
+const canSkip = () => started && !over && !paused && !m.down && wave.rest > 0;
+function nextWave() {
+  if (!canSkip()) return; const n = skipCoins(); coins += n; wave.rest = 1e-6; // the next frame starts the wave
+  if (n) { sfx('coins'); floats.push({ x: m.x, y: m.y - 70, s: '+' + n, t: 0 }); } hud();
+}
 const bestWave = () => +load('sd-wave-' + diff, 0) || 0;
 const saveMeta = () => save('sd-meta', JSON.stringify(meta));
 function bank() { const n = earned(); if (n <= banked) return; meta.alloy += n - banked; banked = n; saveMeta(); } // saves whatever is new, so closing the page keeps every cleared wave
@@ -348,7 +358,8 @@ function hud() {
   if (started && wave.n + 1 > bestWave()) save('sd-wave-' + diff, wave.n + 1);
   put('lives', '+' + revives); put('soFar', T.text.alloy(earned()));
   const n = wave.n + 1, big = wave.t < 2.5, left = wave.left + bugs.length;
-  put('waveNo', T.text.wave(n)); put('waveLeft', wave.rest > 0 || !left ? '' : T.text.left(left));
+  $('next').hidden = !canSkip(); if (canSkip()) { put('nextName', wave.prep ? T.text.startWave(n + 1) : T.text.nextWave); put('nextPay', skipCoins() ? '+' + skipCoins() : ''); }
+  put('waveNo', T.text.wave(wave.prep ? n + 1 : n)); put('waveLeft', wave.rest > 0 || !left ? '' : T.text.left(left));
   $('banner').hidden = !started || over || m.down > 0 || (!big && wave.rest <= 0); $('banner').classList.toggle('big', big);
   put('banner', wave.rest > 0 ? (big ? T.text.clear(n, milestone(n) ? Math.ceil(K.alloy.milestone * K.difficulty[diff].alloy) : 0) : T.text.next(n + 1, Math.ceil(wave.rest), waveAt(n).type)) : T.text.start(n, waveAt(wave.n).type));
 }
@@ -424,7 +435,13 @@ function setMode(v) {
 }
 const diffs = [...document.querySelectorAll('[data-diff]')], diffName = () => diffs.find(b => b.dataset.diff === diff).textContent;
 function setDiff(v) { diff = K.difficulty[v] ? v : 'medium'; save('sd-diff', diff); for (const b of diffs) b.setAttribute('aria-pressed', b.dataset.diff === diff); $('diffNow').textContent = diffName(); showBest(); }
-function showBest() { const n = bestWave(); $('bestWave').hidden = !n; $('bestWave').textContent = T.text.bestWave(n, diffName()); }
+function showBest() { const n = bestWave(); $('bestWave').hidden = !n; $('bestWave').textContent = T.text.bestWave(n, diffName()); showFrom(); }
+// Later starts: wave 1 and the three highest waves unlocked on this difficulty.
+function showFrom() {
+  const E = K.later.every, list = [1]; for (let n = E; n <= bestWave(); n += E) list.push(n); if (!list.includes(from)) from = 1;
+  $('fromTitle').textContent = list.length > 1 ? T.text.fromTitle : T.text.fromLater(E); $('from').hidden = list.length < 2;
+  $('from').replaceChildren(...[1, ...list.slice(1).slice(-3)].map(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', n === from); b.onclick = () => { from = n; save('sd-from', n); reset(); for (const o of $('from').children) o.setAttribute('aria-pressed', o === b); }; return b; }));
+}
 const allMaxed = () => Object.entries(K.perks).every(([k, p]) => (meta[k] || 0) >= p.cost.length);
 const perkCost = k => { const p = K.perks[k], n = meta[k] || 0, past = n - p.cost.length; return past < 0 ? p.cost[n] : p.rank && allMaxed() ? Math.round(K.ranks.cost * K.ranks.grow ** past / 5) * 5 : 0; }; // 0: nothing to buy
 function shop() {
@@ -461,7 +478,7 @@ cv.addEventListener('pointermove', e => {
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, e => { if (e.pointerId === stick.id) stick.on = false; });
 for (const n of ['touchstart', 'touchmove']) cv.addEventListener(n, e => e.preventDefault(), { passive: false });
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === 'escape' || k === 'p') return pause(!paused); if (paused) return; if ('123'.includes(k) && picks[k - 1]) choose(picks[k - 1].dataset.kind); if (k === 'q') callHelp('airstrike'); if (k === 'e') callHelp('repair'); if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k === 'escape' || k === 'p') return pause(!paused); if (paused) return; if ('123'.includes(k) && picks[k - 1]) choose(picks[k - 1].dataset.kind); if (k === 'q') callHelp('airstrike'); if (k === 'e') callHelp('repair'); if (k === 'n') nextWave(); if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden && started) pause(true); });
@@ -469,6 +486,7 @@ $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false)
 $('again').onclick = $('setup').onclick = openStart; $('back').onclick = openHome; $('homePlay').onclick = play;
 // Emergency buttons act on touch: phones send no click for a second finger while the first one steers. A click with detail 0 comes from the keyboard.
 for (const k of ['airstrike', 'repair']) { $(k).onpointerdown = e => { if (!e.button) callHelp(k); }; $(k).onclick = e => { if (!e.detail) callHelp(k); }; }
+$('next').onpointerdown = e => { if (!e.button) nextWave(); }; $('next').onclick = e => { if (!e.detail) nextWave(); };
 for (const b of sounds) b.onclick = () => setSound(b.dataset.sound, !SOUND.on[b.dataset.sound]);
 document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && !b.dataset.perk) sfx('tap'); });
 $('mStick').onclick = () => setMode('stick'); $('mTap').onclick = () => setMode('tap');
@@ -477,12 +495,12 @@ const sizer = new ResizeObserver(resize); sizer.observe(cv);
 function start(d) {
   try { const s = JSON.parse(load('sd-meta', '{}')); for (const k of ['alloy', ...Object.keys(K.perks)]) meta[k] = Math.max(0, Math.floor(+s?.[k] || 0)); for (const k in K.perks) if (!K.perks[k].rank) meta[k] = Math.min(meta[k], K.perks[k].cost.length); } catch {}
   for (const k in SOUND.on) setSound(k, load('sd-' + k, 'on') !== 'off');
-  best = +load('sd-best', 0) || 0; setDiff(d?.diff ?? load('sd-diff', 'medium')); reset(); setMode(load('sd-mode', 'stick') === 'tap' ? 'tap' : 'stick');
+  best = +load('sd-best', 0) || 0; from = +(d?.from ?? (d?.m ? 1 : load('sd-from', 1))) || 1; setDiff(d?.diff ?? load('sd-diff', 'medium')); reset(); setMode(load('sd-mode', 'stick') === 'tap' ? 'tap' : 'stick');
   if (d && d.m) { m = d.m; bugs = d.bugs.map(b => ({ r: K.bug.radius, power: 1, scrap: 1, ...b })); kills = d.kills; time = d.time; nextId = d.nextId; started = d.started; if (d.line) { ({ scrap, carry, coins, line, lesson } = d); stock = d.stock || 0; } if (d.pads) { blocks.length = 2; pads = pads.map((p, i) => ({ ...p, ...d.pads[i], ...K.pads[i] })); for (const p of pads) if (p.type === 'turret' && p.level) block(p); }
     if (d.core) ({ core, sides, over } = d); if (d.wave) ({ wave, spawnIn } = d); if (d.used) ({ used, drones } = d); if (d.banked !== undefined) ({ revives } = d), banked = d.banked === true ? earned() : +d.banked; if (over) showEnd(); teach(); $('downMsg').hidden = !m.down; hud(); if (started) pause(true); hud(); }
   if (!started) openHome();
   resize(); requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, stock, coins, line, lesson, pads, core, sides, over, wave, spawnIn, diff, revives, banked, used, drones: drones.map(o => ({ ...o, goal: null })) }));
+window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, stock, coins, line, lesson, pads, core, sides, over, wave, spawnIn, diff, from, revives, banked, used, drones: drones.map(o => ({ ...o, goal: null })) }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 }
