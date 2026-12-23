@@ -36,6 +36,8 @@ window.THEME = {
       head: ['Head start', n => `Start with +${n} turret built`], strike: ['Free airstrike', n => `+${n} free per run`] },
     rank: n => 'Rank ' + n, ranksLater: 'Max every upgrade to unlock endless ranks.', ranksOpen: 'Endless ranks unlocked!', free: n => n > 1 ? 'Free x' + n : 'Free',
     lose: { title: 'Reactor destroyed', down: 'Marine down', body: (n, t, k, d) => `You reached wave ${n} on ${d}, held out for ${t} and stopped ${k} bugs.` },
+    tally: { marine: 'Marine', reactor: () => 'Reactor gun', walls: () => 'Shock walls', turret: p => (p.y < 0 ? 'Upper ' : 'Lower ') + (p.x < 0 ? 'left' : 'right'),
+      note: p => [p.type !== 'turret' ? 'Level ' + p.level : p.level > 3 ? THEME.text.kinds[p.kind][0] + ' ' + p.level : 'Turret ' + p.level, p.boost && '+' + p.boost + (p.boost === 1 ? ' boost' : ' boosts'), p.blasts && (p.struck / p.blasts).toFixed(1) + ' bugs per shot'].filter(Boolean).join(', ') },
     pad: { turret: ['Turret', 'Turret 2', 'Turret 3', 'Choose', 'Turret 5'], damage: ['Damage', 'Damage 2', 'Damage 3', 'Fast fire', 'Double shot', 'Piercing'], carry: ['Carry', 'Carry 2', 'Carry 3', 'Carry 4', 'Carry 5'],
       reactor: ['Reactor', 'Reactor 2', 'Reactor 3'], walls: ['Walls', 'Walls 2', 'Walls 3', 'Shock walls', 'Shock 2'], drone: ['Drone', 'Fast drone', 'Drone 2'] },
     done: { turret: ['Turret built!', 'Turret level 2!', 'Turret level 3!', 'Turret level 4!', 'Turret maxed!'], damage: ['More damage!', 'More damage!', 'More damage!', 'Faster fire!', 'Double shot!', 'Piercing shots!'], carry: ['Bigger load!', 'Bigger load!', 'Bigger load!', 'Bigger load!', 'Carry maxed!'],

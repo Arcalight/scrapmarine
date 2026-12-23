@@ -6,7 +6,7 @@ let room = [0, 0]; // where the home screen's title ends and its buttons begin
 let W = 1, H = 1, S = 1, mode = 'stick', paused = false, last = 0, clock = 0, shake = 0, nextId = 1;
 let m, bugs, born = [], spits = [], bolts, bits, kills, time, spawnIn, started, target = null, best = 0;
 let scrap, carry, stock, coins, line, flying, handIn, serveIn, lesson, selling = 0; // stock: scrap in the trader's crate; lesson: 0 move, 1 pick up, 2 sell, 3 build, 4 done
-let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, drones = [], rings = [], bombs = [], bombIn = 0, used = {}, wave, diff = 'medium', revives = 0, banked = 0, meta = { alloy: 0 }, from = 1; // from: the wave this run starts at, as the player sees it; meta is kept between runs; banked is how much of this run's alloy is already saved; born: bugs that join on the next frame; wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
+let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, drones = [], rings = [], bombs = [], bombIn = 0, used = {}, mine, wave, diff = 'medium', revives = 0, banked = 0, meta = { alloy: 0 }, from = 1; // from: the wave this run starts at, as the player sees it; meta is kept between runs; banked is how much of this run's alloy is already saved; born: bugs that join on the next frame; mine: the marine's own tally of bugs and damage, like the one each pad keeps; wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
 const P = K.trader, blocks = [{ x: 0, y: 0, r: K.core.radius }, { x: P.x, y: P.y, r: P.radius }];
 const level = type => pads.find(p => p.type === type).level, cap = () => K.carry.value[level('carry')], perk = k => { const p = K.perks[k], n = meta[k] || 0, l = Math.min(n, p.cost.length); return p.add * l + (p.rank || 0) * (n - l); }, power = () => K.damage.value[level('damage')] * boosted(pads.find(p => p.type === 'damage')) * (1 + perk('damage')), maxHp = () => K.marine.health + perk('health');
 const mount = p => ({ x: p.x, y: p.y - K.turret.behindPad }), O = K.overcharge, boosted = p => 1 + O.damage * p.boost;
@@ -34,11 +34,12 @@ function newBug(x, y, kind = null) {
   return { id: nextId++, x, y, kind, r: K.bug.radius * s.size, power: s.bite, scrap: s.scrap, hp: Math.max(1, Math.round(w.health * s.health)), dir: Math.atan2(-y, -x), hunter: Math.random() < K.bug.hunters, flash: 0, bite: 0, speed: (K.bug.speed + (Math.random() - .5) * 2 * K.bug.speedJitter) * s.speed };
 }
 const newMarine = () => ({ x: 0, y: 95, hp: maxHp(), aim: Math.PI / 2, back: -1, fire: 0, kick: 0, walk: 0, moving: false, down: 0, hurt: 9 });
+const tally = { kills: 0, dealt: 0, blasts: 0, struck: 0 }; // for the end screen; struck is how many bugs its blasts hit in all
 function reset() {
   m = newMarine(); bolts = []; spits = []; born = []; bits = []; kills = 0; time = 0; spawnIn = 1; started = false; target = null;
-  wave = { n: 0, left: 0, rest: 0, t: 0 };
+  wave = { n: 0, left: 0, rest: 0, t: 0 }; mine = { ...tally };
   bugs = [newBug(-105, -190), newBug(120, -215), newBug(15, -265)]; wave.left = waveAt(0).bugs - bugs.length;
-  pads = K.pads.map(p => ({ ...p, level: 0, boost: 0, kind: null, paid: 0, aim: Math.atan2(p.y, p.x), fire: 0, kick: 0, pop: 0, bin: 0 })); takeIn = 0; blocks.length = 2; floats = []; onPad = null; drones = []; rings = []; bombs = []; used = { airstrike: 0, repair: 0 };
+  pads = K.pads.map(p => ({ ...p, ...tally, level: 0, boost: 0, kind: null, paid: 0, aim: Math.atan2(p.y, p.x), fire: 0, kick: 0, pop: 0, bin: 0 })); takeIn = 0; blocks.length = 2; floats = []; onPad = null; drones = []; rings = []; bombs = []; used = { airstrike: 0, repair: 0 };
   const ready = pads.filter(p => p.type === 'turret').slice(0, perk('head')); for (const p of ready) { p.level = 1; block(p); }
   core = { hp: coreMax(), hurt: 99 }; revives = K.revives + perk('revive'); banked = 0; sides = [0, 1, 2, 3].map(() => ({ hp: 0, hurt: 9, off: 0, flash: 0 })); over = false; $('end').hidden = true;
   scrap = []; carry = 0; stock = 0; coins = perk('coins'); flying = []; handIn = 0; serveIn = 0; lesson = ready.length ? 4 : 0;
@@ -117,9 +118,11 @@ function strike(dt) {
   const b = near[Math.floor(Math.random() * near.length)], dmg = bombs.pop(); if (b) { shake = Math.max(shake, 5); boom(b.x, b.y, A.blast, dmg, null, true); }
 }
 function boom(x, y, r, dmg, by, beam) {
-  rings.push({ x, y, r, beam, t: 0 }); sfx('boom', beam ? 1 : loud({ x, y }) * .5); burst(x, y, T.colors.trim, beam ? 10 : 4, 190);
-  for (const e of bugs) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) < r + e.r) { e.hp -= dmg; e.flash = .08; if (e.hp <= 0) kill(e, by); }
+  rings.push({ x, y, r, beam, t: 0 }); sfx('boom', beam ? 1 : loud({ x, y }) * .5); burst(x, y, T.colors.trim, beam ? 10 : 4, 190); if (by) by.blasts++;
+  for (const e of bugs) if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) < r + e.r) { if (by) by.struck++; harm(e, dmg, by); }
 }
+// by is whoever fired: a pad, or the marine's tally. Damage beyond what the bug had left does not count.
+function harm(e, dmg, by) { if (by) by.dealt += Math.min(dmg, e.hp); e.hp -= dmg; e.flash = .08; if (e.hp <= 0) kill(e, by); }
 
 function economy(dt) {
   spend(dt); for (const f of floats) f.t += dt / 1.3; floats = floats.filter(f => f.t < 1);
@@ -197,7 +200,7 @@ function guard(dt) {
       const k = sideOf(b.px, b.py), s = sides[k];
       if (s.off <= 0) {
         if (k === 0) b.y = F.top - GAP; else if (k === 1) b.x = F.right + GAP; else if (k === 2) b.y = F.bottom + GAP; else b.x = F.left - GAP;
-        if (b.bite <= 0) { b.bite = K.bug.biteEvery; s.hp -= K.bug.bite * b.power; s.hurt = 0; if ((b.hp -= F.shock[level('walls') - 1]) <= 0) kill(b); else if (F.shock[level('walls') - 1]) b.flash = .08; s.flash = .07; sfx('zap', loud(b)); burst(b.x + Math.cos(b.dir) * 16, b.y + Math.sin(b.dir) * 16, T.colors.boltGlow, 3, 90);
+        if (b.bite <= 0) { b.bite = K.bug.biteEvery; s.hp -= K.bug.bite * b.power; s.hurt = 0; const zap = F.shock[level('walls') - 1]; if (zap && b.hp > 0) harm(b, zap, pads.find(p => p.type === 'walls')); s.flash = .07; sfx('zap', loud(b)); burst(b.x + Math.cos(b.dir) * 16, b.y + Math.sin(b.dir) * 16, T.colors.boltGlow, 3, 90);
           if (s.hp <= 0) { s.hp = 0; s.off = F.restart; shake = 7; sfx('wallDown'); for (const p of posts) if (p.s === k) burst(p.x, p.y - 20, T.colors.boltGlow, 5, 150); } }
       }
     }
@@ -250,7 +253,16 @@ function finish() {
 }
 function showEnd() {
   const s = Math.floor(time), text = T.text.lose; $('endTitle').textContent = core.hp <= 0 ? text.title : text.down; $('endAlloy').textContent = T.text.earned(earned());
-  $('endText').textContent = text.body(wave.n + 1, Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), kills, diffName()); $('endBest').textContent = T.text.bestWave(bestWave(), diffName()); $('end').hidden = false; $('again').focus();
+  $('endText').textContent = text.body(wave.n + 1, Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), kills, diffName()); $('endBest').textContent = T.text.bestWave(bestWave(), diffName()); showTally('endTally'); $('end').hidden = false; $('again').focus({ preventScroll: true }); $('end').firstElementChild.scrollTop = 0;
+}
+// Who did the work: one row per built turret, the reactor's gun and the marine, most damage first.
+function showTally(id) {
+  const rows = [{ ...mine, name: T.text.tally.marine, note: '' }, ...pads.filter(p => p.level && (p.type === 'turret' || p.type === 'reactor' || p.dealt)).map(p => ({ ...p, name: T.text.tally[p.type](p), note: T.text.tally.note(p) }))].sort((a, b) => b.dealt - a.dealt), top = rows[0].dealt || 1;
+  const el = (tag, s, ...kids) => { const e = document.createElement(tag); e.append(s, ...kids); return e; };
+  $(id).tBodies[0].replaceChildren(...rows.map(r => {
+    const bar = el('i', ''), name = el('th', r.name, el('small', r.note), bar); name.scope = 'row'; bar.style.width = r.dealt / top * 100 + '%';
+    return el('tr', name, el('td', r.kills.toLocaleString()), el('td', Math.round(r.dealt).toLocaleString()));
+  }));
 }
 function waves(dt) {
   if (over) return; const w = waveAt(wave.n); wave.t += dt;
@@ -261,8 +273,8 @@ function waves(dt) {
 }
 const crate = p => p.crate || ({ x: p.x - Math.sign(p.x) * K.crate.x, y: p.y - K.crate.y });
 function kill(b, by) {
-  b.hp = 0; kills++; sfx('squish', loud(b)); const n = b.scrap + (Math.random() < K.scrap.extraChance);
-  if (by && by.bin < K.crate.holds) { by.bin = Math.min(K.crate.holds, by.bin + n); const c = crate(by); for (let i = 0; i < n; i++) fly('scrap', b.x, b.y, { x: c.x, y: c.y - 12 }, i * .2); } else drop(b.x, b.y, n);
+  b.hp = 0; kills++; if (by) by.kills++; sfx('squish', loud(b)); const n = b.scrap + (Math.random() < K.scrap.extraChance);
+  if (by && by.type !== 'walls' && by.bin < K.crate.holds) { by.bin = Math.min(K.crate.holds, by.bin + n); const c = crate(by); for (let i = 0; i < n; i++) fly('scrap', b.x, b.y, { x: c.x, y: c.y - 12 }, i * .2); } else drop(b.x, b.y, n);
   burst(b.x, b.y, T.colors.goo, 9, 150); burst(b.x, b.y, T.colors.shell, 5, 190);
   const split = K.bug.kinds[b.kind]?.split; if (split) for (let i = 0; i < split.count; i++) { // px and py keep the small ones on the same side of a wall
     const a = b.dir + (i + .5) / split.count * TAU; born.push({ ...newBug(b.x + Math.cos(a) * 14, b.y + Math.sin(a) * 14, split.into), hunter: b.hunter, px: b.px, py: b.py }); } }
@@ -308,7 +320,7 @@ function update(dt) {
       m.aim = Math.atan2(near.y - m.y + 17, near.x - m.x);
       if (m.fire <= 0) {
         const W = K.damage, L = level('damage'), n = W.shots[L]; m.fire = W.fireEvery[L]; m.kick = 1; sfx('shot');
-        for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 12; bolts.push({ x: m.x + Math.cos(m.aim) * 34 - Math.sin(m.aim) * o, y: m.y - 17 + Math.sin(m.aim) * 34 + Math.cos(m.aim) * o, dir: m.aim, left: M.range * 1.4, dmg: power(), pierce: W.pierce[L], hit: [], big: 1 + Math.min(3, L) * .25 }); }
+        for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 12; bolts.push({ x: m.x + Math.cos(m.aim) * 34 - Math.sin(m.aim) * o, y: m.y - 17 + Math.sin(m.aim) * 34 + Math.cos(m.aim) * o, dir: m.aim, left: M.range * 1.4, from: mine, dmg: power(), pierce: W.pierce[L], hit: [], big: 1 + Math.min(3, L) * .25 }); }
       }
     } else if (m.moving) m.aim = Math.atan2(dy, dx);
   }
@@ -317,8 +329,8 @@ function update(dt) {
     const step = M.boltSpeed * dt; b.x += Math.cos(b.dir) * step; b.y += Math.sin(b.dir) * step; b.left -= step;
     for (const e of bugs) if (e.hp > 0 && dist(b, e) < e.r + 7 && !b.hit?.includes(e.id)) {
       if (b.blast) { b.left = 0; boom(b.x, b.y, b.blast, b.dmg, b.from); break; }
-      if (b.pierce) { b.pierce--; b.hit.push(e.id); } else b.left = 0; e.hp -= b.dmg; e.flash = .08; e.x += Math.cos(b.dir) * 5; e.y += Math.sin(b.dir) * 5;
-      burst(b.x, b.y, T.colors.bolt, 3, 90); if (e.hp <= 0) kill(e, b.from); break;
+      if (b.pierce) { b.pierce--; b.hit.push(e.id); } else b.left = 0; e.x += Math.cos(b.dir) * 5; e.y += Math.sin(b.dir) * 5;
+      burst(b.x, b.y, T.colors.bolt, 3, 90); harm(e, b.dmg, b.from); break;
     }
   }
   bolts = bolts.filter(b => b.left > 0);
@@ -458,7 +470,7 @@ const onHome = () => !$('home').hidden || !$('start').hidden; // the home pictur
 function openHome() { openStart(); $('start').hidden = true; $('homeBest').textContent = T.text.homeBest(bestWave(), diffName()); $('homeAlloy').textContent = T.text.alloy(meta.alloy); $('home').hidden = false; measure(); }
 function openStart() { reset(); shop(); showBest(); pause(false); paused = true; $('home').hidden = true; $('start').hidden = false; $('startScroll').scrollTop = 0; $('play').focus({ preventScroll: true }); }
 function play() { reset(); $('start').hidden = $('home').hidden = true; paused = false; }
-function pause(v) { if (onHome() || (v && over)) return; paused = v; $('menu').hidden = !v; stick.on = false; keys.clear(); if (v) $('resume').focus(); }
+function pause(v) { if (onHome() || (v && over)) return; paused = v; $('menu').hidden = !v; if (v) showTally('menuTally'); stick.on = false; keys.clear(); if (v) $('resume').focus(); }
 const sounds = [...document.querySelectorAll('[data-sound]')];
 function setSound(kind, v) { SOUND.set(kind, v); save('sd-' + kind, v ? 'on' : 'off'); for (const b of sounds) if (b.dataset.sound === kind) { b.setAttribute('aria-pressed', v); b.lastElementChild.textContent = v ? 'on' : 'off'; } }
 function aimTap(e) {
@@ -497,10 +509,10 @@ function start(d) {
   for (const k in SOUND.on) setSound(k, load('sd-' + k, 'on') !== 'off');
   best = +load('sd-best', 0) || 0; from = +(d?.from ?? (d?.m ? 1 : load('sd-from', 1))) || 1; setDiff(d?.diff ?? load('sd-diff', 'medium')); reset(); setMode(load('sd-mode', 'stick') === 'tap' ? 'tap' : 'stick');
   if (d && d.m) { m = d.m; bugs = d.bugs.map(b => ({ r: K.bug.radius, power: 1, scrap: 1, ...b })); kills = d.kills; time = d.time; nextId = d.nextId; started = d.started; if (d.line) { ({ scrap, carry, coins, line, lesson } = d); stock = d.stock || 0; } if (d.pads) { blocks.length = 2; pads = pads.map((p, i) => ({ ...p, ...d.pads[i], ...K.pads[i] })); for (const p of pads) if (p.type === 'turret' && p.level) block(p); }
-    if (d.core) ({ core, sides, over } = d); if (d.wave) ({ wave, spawnIn } = d); if (d.used) ({ used, drones } = d); if (d.banked !== undefined) ({ revives } = d), banked = d.banked === true ? earned() : +d.banked; if (over) showEnd(); teach(); $('downMsg').hidden = !m.down; hud(); if (started) pause(true); hud(); }
+    if (d.core) ({ core, sides, over } = d); if (d.wave) ({ wave, spawnIn } = d); if (d.used) ({ used, drones } = d); if (d.mine) ({ mine } = d); if (d.banked !== undefined) ({ revives } = d), banked = d.banked === true ? earned() : +d.banked; if (over) showEnd(); teach(); $('downMsg').hidden = !m.down; hud(); if (started) pause(true); hud(); }
   if (!started) openHome();
   resize(); requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, stock, coins, line, lesson, pads, core, sides, over, wave, spawnIn, diff, from, revives, banked, used, drones: drones.map(o => ({ ...o, goal: null })) }));
+window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, stock, coins, line, lesson, pads, core, sides, over, wave, spawnIn, diff, from, revives, banked, used, mine, drones: drones.map(o => ({ ...o, goal: null })) }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 }

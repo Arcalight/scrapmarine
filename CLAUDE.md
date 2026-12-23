@@ -44,6 +44,7 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 19. Late bugs: spitters (from wave 30) stop outside the walls and lob acid over them at the reactor or the marine, who can sidestep it. Splitters (from wave 31) break into three small bugs. Both join every wave type (`waves.endless.late`, `bug.kinds`), and bug health grows more slowly from wave 30 to make room for them (`slowFrom`, `slowHealth`).
 20. "Next wave" button (N on a keyboard) during a break: starts the next wave early for a few coins (`waves.skip`).
 21. Later starts: every 10th wave reached on a difficulty can be picked on the start screen (`later` in `config.js`). The run starts with coins for the skipped waves and extra building time; skipped waves pay no alloy.
+22. Damage tally: the end screen and pause menu list bugs stopped and damage done by each turret, the reactor gun, shock walls and the marine, to help pick what to build and boost. Splash turrets also show how many bugs a shot hits on average.
 
 ## Next
 
