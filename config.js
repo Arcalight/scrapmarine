@@ -7,7 +7,12 @@ window.CONFIG = {
   bug: { radius: 15, speed: 72, speedJitter: 16, bite: 9, coreBite: 2, biteEvery: 0.7,
          hunters: 0.35, notice: 95, // share that always chase the marine; the rest go for the reactor unless he is this close
          // Special bugs. health, speed, size and bite multiply the normal bug; scrap is how many pieces it drops.
-         kinds: { runner: { health: 0.45, speed: 1.7, size: 0.8, bite: 0.7, scrap: 1 }, brute: { health: 2.5, speed: 0.6, size: 1.5, bite: 2, scrap: 3 } },
+         kinds: { runner: { health: 0.45, speed: 1.7, size: 0.8, bite: 0.7, scrap: 1 }, brute: { health: 2.5, speed: 0.6, size: 1.5, bite: 2, scrap: 3 },
+                  // Spits acid over the walls. range is how far it spits at the marine, coreRange at the reactor. The marine can sidestep a shot: it flies to where he stood.
+                  spitter: { health: 0.9, speed: 0.85, size: 1.1, bite: 1, scrap: 2, spit: { range: 165, coreRange: 285, every: 2.4, speed: 190, damage: 14, core: 3 } },
+                  // Breaks into `count` small bugs of kind `into` when it dies.
+                  splitter: { health: 1.3, speed: 0.8, size: 1.3, bite: 1.3, scrap: 1, split: { into: 'mite', count: 3 } },
+                  mite: { health: 0.25, speed: 1.35, size: 0.6, bite: 0.5, scrap: 0 } },
   },
   // One entry per wave: how many bugs, seconds between them, and health per bug. After the last entry, endless takes over.
   // type picks a variation; mix is the share of each special bug in a wave.
@@ -49,7 +54,9 @@ window.CONFIG = {
              swarm:   { bugs: 1.7,  every: 0.55, health: 0.5, mix: {} } },
     // Each wave past the list builds on its last entry: bugs and max are added per wave, every and health multiply per wave.
     // Every second one is a variation, taken in order.
-    endless: { bugs: 6, every: 0.96, minEvery: 0.25, health: 1.12, max: 3, maxCap: 80, mix: { runner: 0.2, brute: 0.12 }, order: ['swarm', 'rush', 'armored'] } },
+    endless: { bugs: 6, every: 0.96, minEvery: 0.25, health: 1.12, max: 3, maxCap: 80, mix: { runner: 0.2, brute: 0.12 }, order: ['swarm', 'rush', 'armored'],
+               // Bugs that join every kind of wave from wave `from` on, taking share of it. From wave slowFrom, health grows by slowHealth per wave instead, because the new bugs bring the challenge.
+               late: { spitter: { from: 30, share: 0.08 }, splitter: { from: 31, share: 0.08 } }, slowFrom: 30, slowHealth: 1.06 } },
   // scrap: chance of a second piece, how close you must be, and how many pieces fit on his back
   scrap: { extraChance: 0.3, pickup: 80, maxOnGround: 140 },
   // trader: the pad is where you stand; handEvery is the time per piece the marine drops into the trader's crate.
