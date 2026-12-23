@@ -3,9 +3,9 @@ const K = CONFIG, T = THEME, sfx = SOUND.play, TAU = Math.PI * 2, $ = id => docu
 const cv = $('view'), g = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W = 1, H = 1, S = 1, mode = 'stick', paused = false, last = 0, clock = 0, shake = 0, nextId = 1;
-let m, bugs, bolts, bits, kills, time, spawnIn, started, target = null, best = 0;
+let m, bugs, born = [], spits = [], bolts, bits, kills, time, spawnIn, started, target = null, best = 0;
 let scrap, carry, stock, coins, line, flying, handIn, serveIn, lesson, selling = 0; // stock: scrap in the trader's crate; lesson: 0 move, 1 pick up, 2 sell, 3 build, 4 done
-let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, drones = [], rings = [], bombs = [], bombIn = 0, used = {}, wave, diff = 'medium', revives = 0, banked = false, meta = { alloy: 0 }; // meta is kept between runs; banked means this run's alloy is paid out; wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
+let pads, floats = [], onPad = null, onFor = 0, payDebt = 0, takeIn = 0, core, sides, over = false, drones = [], rings = [], bombs = [], bombIn = 0, used = {}, wave, diff = 'medium', revives = 0, banked = false, meta = { alloy: 0 }; // meta is kept between runs; banked means this run's alloy is paid out; born: bugs that join on the next frame; wave: n counts from 0, left is bugs still to come, rest is break time left, t is time since it started or was cleared; sides: top, right, bottom, left
 const P = K.trader, blocks = [{ x: 0, y: 0, r: K.core.radius }, { x: P.x, y: P.y, r: P.radius }];
 const level = type => pads.find(p => p.type === type).level, cap = () => K.carry.value[level('carry')], perk = k => { const p = K.perks[k], n = meta[k] || 0, l = Math.min(n, p.cost.length); return p.add * l + (p.rank || 0) * (n - l); }, power = () => K.damage.value[level('damage')] * boosted(pads.find(p => p.type === 'damage')) * (1 + perk('damage')), maxHp = () => K.marine.health + perk('health');
 const mount = p => ({ x: p.x, y: p.y - K.turret.behindPad }), O = K.overcharge, boosted = p => 1 + O.damage * p.boost;
@@ -22,18 +22,19 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), loud = o => Math.max(.2
 function waveAt(n) {
   const list = K.waves.list, E = K.waves.endless, past = Math.max(0, n - list.length + 1), w = list[n] || list[list.length - 1], d = K.difficulty[diff];
   const type = past ? (past % 2 ? null : E.order[(past / 2 - 1) % E.order.length]) : w.type, v = K.waves.types[type] || { bugs: 1, every: 1, health: 1, mix: past ? E.mix : {} };
-  return { type, mix: v.mix, every: Math.max(E.minEvery, w.every * E.every ** past * v.every), bugs: Math.round((w.bugs + E.bugs * past) * v.bugs * d.bugs),
-    health: Math.max(1, w.health * E.health ** past * v.health * d.health), max: Math.min(E.maxCap, K.waves.max + E.max * past) };
+  const late = {}, slow = Math.max(0, n + 1 - E.slowFrom); for (const k in E.late) if (n + 1 >= E.late[k].from) late[k] = E.late[k].share;
+  return { type, mix: { ...late, ...v.mix }, every: Math.max(E.minEvery, w.every * E.every ** past * v.every), bugs: Math.round((w.bugs + E.bugs * past) * v.bugs * d.bugs),
+    health: Math.max(1, w.health * E.health ** (past - slow) * E.slowHealth ** slow * v.health * d.health), max: Math.min(E.maxCap, K.waves.max + E.max * past) };
 }
 const plain = { health: 1, speed: 1, size: 1, bite: 1, scrap: 1 };
-function newBug(x, y) {
-  const w = waveAt(wave.n); let roll = Math.random(), kind = null; for (const k in w.mix) { if (roll < w.mix[k]) { kind = k; break; } roll -= w.mix[k]; }
+function newBug(x, y, kind = null) {
+  const w = waveAt(wave.n); let roll = Math.random(); if (!kind) for (const k in w.mix) { if (roll < w.mix[k]) { kind = k; break; } roll -= w.mix[k]; }
   const s = K.bug.kinds[kind] || plain;
   return { id: nextId++, x, y, kind, r: K.bug.radius * s.size, power: s.bite, scrap: s.scrap, hp: Math.max(1, Math.round(w.health * s.health)), dir: Math.atan2(-y, -x), hunter: Math.random() < K.bug.hunters, flash: 0, bite: 0, speed: (K.bug.speed + (Math.random() - .5) * 2 * K.bug.speedJitter) * s.speed };
 }
 const newMarine = () => ({ x: 0, y: 95, hp: maxHp(), aim: Math.PI / 2, back: -1, fire: 0, kick: 0, walk: 0, moving: false, down: 0, hurt: 9 });
 function reset() {
-  m = newMarine(); bolts = []; bits = []; kills = 0; time = 0; spawnIn = 1; started = false; target = null;
+  m = newMarine(); bolts = []; spits = []; born = []; bits = []; kills = 0; time = 0; spawnIn = 1; started = false; target = null;
   wave = { n: 0, left: 0, rest: 0, t: 0 };
   bugs = [newBug(-105, -190), newBug(120, -215), newBug(15, -265)]; wave.left = waveAt(0).bugs - bugs.length;
   pads = K.pads.map(p => ({ ...p, level: 0, boost: 0, kind: null, paid: 0, aim: Math.atan2(p.y, p.x), fire: 0, kick: 0, pop: 0, bin: 0 })); takeIn = 0; blocks.length = 2; floats = []; onPad = null; drones = []; rings = []; bombs = []; used = { airstrike: 0, repair: 0 };
@@ -201,10 +202,30 @@ function guard(dt) {
     b.px = b.x; b.py = b.y;
   }
 }
-function hitCore(b) {
-  b.bite = K.bug.biteEvery; core.hp -= K.bug.coreBite * b.power; core.hurt = 0; sfx('core'); shake = Math.max(shake, 3); burst(b.x + Math.cos(b.dir) * 14, b.y + Math.sin(b.dir) * 14, T.colors.trim, 4, 110);
+function hitCore(dmg, x, y) {
+  core.hp -= dmg; core.hurt = 0; sfx('core'); shake = Math.max(shake, 3); burst(x, y, T.colors.trim, 4, 110);
   if (core.hp > 0) return;
   core.hp = 0; finish();
+}
+function hitMarine(dmg) {
+  m.hp -= dmg; m.hurt = 0; sfx('hurt'); shake = 5; burst(m.x, m.y - 18, T.colors.trim, 5, 110);
+  if (m.hp > 0) return;
+  m.hp = 0; m.down = K.marine.respawn; drop(m.x, m.y, carry); carry = 0; target = null; burst(m.x, m.y - 15, T.colors.suit, 16, 200);
+  if (revives > 0) { revives--; sfx('down'); $('livesLeft').textContent = T.text.revives(revives); $('downMsg').hidden = false; } else finish();
+}
+// Acid flies over walls to the spot it was aimed at. It hurts the marine or the reactor, whichever it meets first.
+function spitAt(b, spit, to) {
+  b.bite = spit.every; const x = b.x + Math.cos(b.dir) * b.r, y = b.y + Math.sin(b.dir) * b.r, l = Math.hypot(to.x - x, to.y - y) || 1;
+  spits.push({ x, y, vx: (to.x - x) / l * spit.speed, vy: (to.y - y) / l * spit.speed, left: l + 10, far: l + 10, dmg: spit.damage, core: spit.core }); sfx('spit', loud(b));
+}
+function acid(dt) {
+  for (const s of spits) {
+    s.x += s.vx * dt; s.y += s.vy * dt; s.left -= Math.hypot(s.vx, s.vy) * dt;
+    if (!m.down && dist(s, m) < K.marine.radius + 6) { s.left = 0; hitMarine(s.dmg); }
+    else if (Math.hypot(s.x, s.y) < K.core.radius) { s.left = 0; hitCore(s.core, s.x, s.y); }
+    if (s.left <= 0) burst(s.x, s.y, T.colors.acid, 7, 110);
+  }
+  spits = spits.filter(s => s.left > 0);
 }
 const milestone = n => n % K.alloy.every === 0; // n is a wave number as the player sees it
 const earned = () => { const n = wave.n + (wave.rest > 0); return Math.ceil((n * (n + 1) / 2 + n * K.alloy.base + Math.floor(n / K.alloy.every) * K.alloy.milestone) * K.difficulty[diff].alloy); };
@@ -231,7 +252,9 @@ const crate = p => p.crate || ({ x: p.x - Math.sign(p.x) * K.crate.x, y: p.y - K
 function kill(b, by) {
   b.hp = 0; kills++; sfx('squish', loud(b)); const n = b.scrap + (Math.random() < K.scrap.extraChance);
   if (by && by.bin < K.crate.holds) { by.bin = Math.min(K.crate.holds, by.bin + n); const c = crate(by); for (let i = 0; i < n; i++) fly('scrap', b.x, b.y, { x: c.x, y: c.y - 12 }, i * .2); } else drop(b.x, b.y, n);
-  burst(b.x, b.y, T.colors.goo, 9, 150); burst(b.x, b.y, T.colors.shell, 5, 190); }
+  burst(b.x, b.y, T.colors.goo, 9, 150); burst(b.x, b.y, T.colors.shell, 5, 190);
+  const split = K.bug.kinds[b.kind]?.split; if (split) for (let i = 0; i < split.count; i++) { // px and py keep the small ones on the same side of a wall
+    const a = b.dir + (i + .5) / split.count * TAU; born.push({ ...newBug(b.x + Math.cos(a) * 14, b.y + Math.sin(a) * 14, split.into), hunter: b.hunter, px: b.px, py: b.py }); } }
 function spawn() {
   const d = Math.hypot(W, H) / 2 / S + 30;
   for (let i = 0; i < 24; i++) {
@@ -264,7 +287,7 @@ function update(dt) {
     m.down = Math.max(0, m.down - dt); $('downIn').textContent = Math.ceil(m.down) || 1;
     if (!m.down) { // back up, with a shockwave to clear the reactor
       m = newMarine(); $('downMsg').hidden = true; shake = 8; sfx('revive'); burst(0, 0, T.colors.boltGlow, 30, 420);
-      for (const b of bugs) if (Math.hypot(b.x, b.y) < K.respawnBlast) kill(b);
+      for (const b of bugs) if (Math.hypot(b.x, b.y) < K.respawnBlast) kill(b); born = [];
     }
   } else {
     if (m.hurt > M.healDelay) m.hp = Math.min(maxHp(), m.hp + M.healPerSec * dt);
@@ -289,21 +312,21 @@ function update(dt) {
   }
   bolts = bolts.filter(b => b.left > 0);
   for (const b of bugs) {
-    b.flash -= dt; b.bite -= dt; const d = dist(m, b) || 1;
+    b.flash -= dt; b.bite -= dt; const d = dist(m, b) || 1, spit = K.bug.kinds[b.kind]?.spit;
     if (m.down || (!b.hunter && d > K.bug.notice)) {
       b.dir = Math.atan2(-b.y, -b.x);
-      if (Math.hypot(b.x, b.y) > K.core.radius + b.r + 6) walk(b, Math.cos(b.dir), Math.sin(b.dir), b.speed * dt, b.r); else if (b.bite <= 0 && b.hp > 0) hitCore(b);
+      if (Math.hypot(b.x, b.y) > (spit ? spit.coreRange : K.core.radius + b.r + 6)) walk(b, Math.cos(b.dir), Math.sin(b.dir), b.speed * dt, b.r); else if (b.bite <= 0 && b.hp > 0) {
+        if (spit) spitAt(b, spit, { x: 0, y: 0 }); else { b.bite = K.bug.biteEvery; hitCore(K.bug.coreBite * b.power, b.x + Math.cos(b.dir) * 14, b.y + Math.sin(b.dir) * 14); }
+      }
       continue;
     }
     b.dir = Math.atan2(m.y - b.y, m.x - b.x);
-    if (d > b.r + M.radius) walk(b, Math.cos(b.dir), Math.sin(b.dir), b.speed * dt, b.r);
+    if (d > (spit ? spit.range : b.r + M.radius)) walk(b, Math.cos(b.dir), Math.sin(b.dir), b.speed * dt, b.r);
     else if (b.bite <= 0 && b.hp > 0) {
-      b.bite = K.bug.biteEvery; m.hp -= K.bug.bite * b.power; m.hurt = 0; sfx('hurt'); shake = 5; burst(m.x, m.y - 18, T.colors.trim, 5, 110);
-      if (m.hp <= 0) { m.hp = 0; m.down = M.respawn; drop(m.x, m.y, carry); carry = 0; target = null; burst(m.x, m.y - 15, T.colors.suit, 16, 200);
-        if (revives > 0) { revives--; sfx('down'); $('livesLeft').textContent = T.text.revives(revives); $('downMsg').hidden = false; } else finish(); }
+      if (spit) spitAt(b, spit, m); else { b.bite = K.bug.biteEvery; hitMarine(K.bug.bite * b.power); }
     }
   }
-  bugs = bugs.filter(b => b.hp > 0);
+  acid(dt); bugs = bugs.filter(b => b.hp > 0).concat(born); born = [];
   for (let i = 0; i < bugs.length; i++) for (let j = i + 1; j < bugs.length; j++) { // keep bugs from stacking
     const a = bugs[i], b = bugs[j], d = dist(a, b) || 1, gap = (a.r + b.r) * .95 - d;
     if (gap > 0) { const x = (a.x - b.x) / d * gap / 2, y = (a.y - b.y) / d * gap / 2; a.x += x; a.y += y; b.x -= x; b.y -= y; }
@@ -359,6 +382,7 @@ function render() {
   for (const d of drones) if (seen(d, 60)) { at(d, () => T.shade(g)); at({ x: d.x, y: d.y - 44 }, () => T.drone(g, clock, d.load, d.id)); }
   for (const r of rings) at(r, () => T.ring(g, r.r, r.t, r.beam));
   for (const b of bolts) T.bolt(g, b);
+  for (const s of spits) if (seen(s, 60)) at(s, () => T.spit(g, 1 - s.left / s.far));
   for (const f of flying) if (f.t >= 0) {
     const to = f.to || { x: m.x, y: m.y - 22 }, k = f.t, x = f.x + (to.x - f.x) * k, y = f.y + (to.y - f.y) * k - Math.sin(k * Math.PI) * 38;
     if (f.kind === 'coin') T.coin(g, x, y); else T.scrap(g, x, y, 1, k * 5);
