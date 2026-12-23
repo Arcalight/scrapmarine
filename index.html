@@ -52,7 +52,9 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
 #pick,#help{position:fixed;display:grid;gap:8px}#pick{left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);max-width:420px;margin:auto;grid-template-columns:1fr 1fr 1fr}
 #pick button,#help button{background:var(--deep);padding:8px 10px;font-size:13px;line-height:1.2;border:3px solid #7d5a72}#pick b,#help b{display:block;font:400 16px/1.2 "Lilita One",Nunito,sans-serif}#pick [aria-pressed=true]{border-color:var(--hot)}
 #help{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);grid-template-columns:1fr 1fr}#pick:not([hidden])+#help{bottom:calc(env(safe-area-inset-bottom,0px) + 124px)}#help button{border-color:var(--hot);opacity:.95;padding:3px 8px;touch-action:none}#help b{font-size:14px}#help button:disabled{border-color:#7d5a72;opacity:.55;cursor:default}#help span{color:#ffd86b}
-#resume,#again,#play{background:var(--hot);color:#2a1008;font-weight:800;font-size:18px}#restart{background:#4b2747}
+.tally{border-collapse:collapse;width:100%;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums}.tally th{text-align:left;font-weight:800;padding:4px 0}.tally td,.tally thead th+th{text-align:right;padding-left:12px;vertical-align:top;white-space:nowrap}.tally td{padding-top:4px}.tally thead th{font-size:13px;color:#c3ab9d}
+.tally small{display:block;font-size:12px;font-weight:700;color:#c3ab9d}.tally small:empty{display:none}.tally i{display:block;height:5px;min-width:3px;margin-top:3px;border-radius:3px;background:#4fd3ff}
+#resume,#again,#play{background:var(--hot);color:#2a1008;font-weight:800;font-size:18px}#restart{background:#4b2747}#again{position:sticky;bottom:0;box-shadow:0 30px 0 8px var(--deep),0 -8px 12px var(--deep)}
 </style>
 </head>
 <body>
@@ -77,6 +79,7 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
   <div class="seg" role="group" aria-label="Controls"><button id="mStick" aria-pressed="true">Joystick</button><button id="mTap" aria-pressed="false">Tap to walk</button></div>
   <div class="seg sound" role="group" aria-label="Sound"><button data-sound="music" aria-pressed="true">Music <span>on</span></button><button data-sound="effects" aria-pressed="true">Effects <span>on</span></button></div>
   <button id="resume">Keep playing</button><button id="restart">End this run</button>
+  <table class="tally" id="menuTally"><thead><tr><th scope="col">Who did the work</th><th scope="col">Bugs</th><th scope="col">Damage</th></tr></thead><tbody></tbody></table>
 </div></div>
 <div id="start" hidden><div role="dialog" aria-label="New game">
   <div id="startScroll">
@@ -91,6 +94,7 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
 </div></div>
 <div id="end" hidden><div role="dialog" aria-labelledby="endTitle">
   <h1 id="endTitle"></h1><p id="endText"></p><p id="endBest"></p><div class="purse" id="endAlloy"></div>
+  <table class="tally" id="endTally"><thead><tr><th scope="col">Who did the work</th><th scope="col">Bugs</th><th scope="col">Damage</th></tr></thead><tbody></tbody></table>
   <button id="again">Continue</button>
 </div></div>
 <script src="config.js"></script>
