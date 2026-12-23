@@ -25,7 +25,7 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 
 1. Marine with auto-fire, thumb joystick (default) and tap to walk, bugs, knockdown and respawn
 2. Scrap drops, robot trader with a line of customers, coins
-3. Four turret pads (three levels each), marine damage and carry upgrades
+3. Four turret pads (three levels each), marine damage and carry upgrades. Turrets shoot the bug in range that is closest to the reactor, not to themselves; spitters count as closer than they are (`urgent` in `config.js`).
 4. Turret crates: a turret's kills go into the crate beside it, so there is less running around
 5. Walls: one pad raises all four sides, each side has its own health and restarts after breaking. The marine and customers walk through; bugs cannot.
 6. Reactor health and game over. Reactor upgrades add health and a long-range gun.

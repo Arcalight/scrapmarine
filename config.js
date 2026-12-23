@@ -9,7 +9,8 @@ window.CONFIG = {
          // Special bugs. health, speed, size and bite multiply the normal bug; scrap is how many pieces it drops.
          kinds: { runner: { health: 0.45, speed: 1.7, size: 0.8, bite: 0.7, scrap: 1 }, brute: { health: 2.5, speed: 0.6, size: 1.5, bite: 2, scrap: 3 },
                   // Spits acid over the walls. range is how far it spits at the marine, coreRange at the reactor. The marine can sidestep a shot: it flies to where he stood.
-                  spitter: { health: 0.9, speed: 0.85, size: 1.1, bite: 1, scrap: 2, spit: { range: 165, coreRange: 285, every: 2.4, speed: 190, damage: 14, core: 3 } },
+                  // Turrets shoot the bug in range that is closest to the reactor. urgent multiplies a spitter's distance in that choice, because it hurts the reactor from afar: after bugs at the reactor, before bugs held at a wall.
+                  spitter: { health: 0.9, speed: 0.85, size: 1.1, bite: 1, scrap: 2, spit: { range: 165, coreRange: 285, every: 2.4, speed: 190, damage: 14, core: 3, urgent: 0.5 } },
                   // Breaks into `count` small bugs of kind `into` when it dies.
                   splitter: { health: 1.3, speed: 0.8, size: 1.3, bite: 1.3, scrap: 1, split: { into: 'mite', count: 3 } },
                   mite: { health: 0.25, speed: 1.35, size: 0.6, bite: 0.5, scrap: 0 } },
