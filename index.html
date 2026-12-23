@@ -37,6 +37,8 @@ button:focus-visible{outline:3px solid #a9ecff;outline-offset:2px}
 #menu,#end,#start{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(20,11,28,.7)}
 #menu>div,#end>div,#start>div{max-height:100%;overflow:auto;width:min(100%,340px);background:var(--deep);border-radius:26px;padding:24px;display:grid;gap:14px}
 h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
+#start>div{padding:0;gap:0;overflow:hidden;grid-template-rows:minmax(0,1fr) auto}#startScroll{overflow:auto;display:grid;gap:14px;padding:24px 24px 14px}#startFoot{display:grid;gap:10px;padding:14px 24px 20px;box-shadow:0 -10px 14px -8px #140b1c}
+@media (max-height:500px){#startFoot{grid-template-columns:1fr 1fr;padding-block:10px}}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:#140b1c}
 .seg [aria-pressed=true]{background:var(--ink);color:var(--deep)}
 .purse{color:#8df0c4;font:400 22px/1.1 "Lilita One",Nunito,sans-serif}
@@ -49,7 +51,7 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
 .seg.three{grid-template-columns:1fr 1fr 1fr}
 #pick,#help{position:fixed;display:grid;gap:8px}#pick{left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);max-width:420px;margin:auto;grid-template-columns:1fr 1fr 1fr}
 #pick button,#help button{background:var(--deep);padding:8px 10px;font-size:13px;line-height:1.2;border:3px solid #7d5a72}#pick b,#help b{display:block;font:400 16px/1.2 "Lilita One",Nunito,sans-serif}#pick [aria-pressed=true]{border-color:var(--hot)}
-#help{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}#help button{border-color:var(--hot);opacity:.95}#help button:disabled{border-color:#7d5a72;opacity:.55;cursor:default}#help span{color:#ffd86b}
+#help{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);grid-template-columns:1fr 1fr}#pick:not([hidden])+#help{bottom:calc(env(safe-area-inset-bottom,0px) + 124px)}#help button{border-color:var(--hot);opacity:.95;padding:3px 8px;touch-action:none}#help b{font-size:14px}#help button:disabled{border-color:#7d5a72;opacity:.55;cursor:default}#help span{color:#ffd86b}
 #resume,#again,#play{background:var(--hot);color:#2a1008;font-weight:800;font-size:18px}#restart{background:#4b2747}
 </style>
 </head>
@@ -77,12 +79,15 @@ h1{margin:0;font:400 36px/1.05 "Lilita One",Nunito,sans-serif}p{margin:0}
   <button id="resume">Keep playing</button><button id="restart">End this run</button>
 </div></div>
 <div id="start" hidden><div role="dialog" aria-label="New game">
+  <div id="startScroll">
   <h1>Scrap Marine</h1><p>Keep the reactor alive as long as you can. The waves never stop. Alloy buys upgrades that last.</p>
   <div class="seg three" role="group" aria-label="Difficulty"><button data-diff="easy">Easy</button><button data-diff="medium">Medium</button><button data-diff="hard">Hard</button></div>
   <p id="bestWave" hidden></p>
   <div class="purse" id="purse"></div><div id="perks"></div><p id="ranks"></p>
+  </div><div id="startFoot">
   <button id="play">Play</button>
   <div class="seg sound" role="group" aria-label="Sound"><button data-sound="music" aria-pressed="true">Music <span>on</span></button><button data-sound="effects" aria-pressed="true">Effects <span>on</span></button></div>
+  </div>
 </div></div>
 <div id="end" hidden><div role="dialog" aria-labelledby="endTitle">
   <h1 id="endTitle"></h1><p id="endText"></p><p id="endBest"></p><div class="purse" id="endAlloy"></div>
