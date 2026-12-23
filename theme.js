@@ -41,6 +41,7 @@ window.THEME = {
     done: { turret: ['Turret built!', 'Turret level 2!', 'Turret level 3!', 'Turret level 4!', 'Turret maxed!'], damage: ['More damage!', 'More damage!', 'More damage!', 'Faster fire!', 'Double shot!', 'Piercing shots!'], carry: ['Bigger load!', 'Bigger load!', 'Bigger load!', 'Bigger load!', 'Carry maxed!'],
       reactor: ['Reactor gun online!', 'Stronger reactor!', 'Reactor maxed!'], walls: ['Walls up!', 'Stronger walls!', 'Stronger walls!', 'Shock walls!', 'Walls maxed!'], drone: ['Drone online!', 'Faster drone!', 'Second drone!'] },
     kinds: { fast: ['Fast', 'Rapid shots'], long: ['Long range', 'Hard hits from far away'], splash: ['Splash', 'Hits a whole group'] }, airstrike: 'Airstrike', repair: 'Repair', repaired: 'Reactor repaired!',
+    homeBest: (n, d) => d + (n ? ', best wave ' + n : ''),
     boost: n => 'Boost ' + n, boosted: (type, share, health) => `+${Math.round(share * 100)}% damage` + (type === 'reactor' ? `, +${health} health` : '') },
   // Sound recipes, played by sound.js. Each effect is a few notes: at is when it starts, from and to are pitch in Hz, time is seconds.
   // gap is the shortest time between two of the same effect; vary makes each one slightly different.
@@ -264,6 +265,99 @@ window.THEME = {
     const y = Math.sin(t * 5 + id * 2) * 3; for (let i = 0; i < Math.min(4, Math.ceil(load / 3)); i++) this.scrap(g, i % 2 ? 6 : -6, y + 12 + (i > 1 ? 5 : 0), .9);
     for (const s of [-1, 1]) { box(g, s * 15 - 7, y - 4, 14, 4, 2, C.gun); oval(g, s * 19, y - 8, t ? 12 * Math.abs(Math.sin(t * 40 + s)) + 2 : 11, 2.5, 'rgba(243,234,217,.75)'); }
     box(g, -12, y - 9, 24, 17, 7, C.suitDark); box(g, -12, y - 9, 19, 16, 7, C.suit); box(g, -12, y + 2, 24, 4, 1, C.trim); oval(g, 0, y - 2, 5, 4, C.gun); oval(g, 0, y - 2, 3, 2.6, C.boltGlow);
+  },
+  // The picture behind the home screen. t is seconds; on a tall screen the scene fits between top and foot, the space the title and buttons leave.
+  // Everything is drawn around the marine's feet, k is its scale.
+  home(g, w, h, t, top, foot) {
+    const wide = w > h * 1.05, k = wide ? Math.min(h / 470, w / 760) : Math.max(.5, Math.min(w / 390, (foot - top) / 375)), x0 = wide ? w * .7 : w / 2, y0 = wide ? h - 150 * k : foot - 152 * k;
+    const fill = (f, ...pts) => { g.fillStyle = f; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+    const glow = (x, y, r, rgb, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    const air = g.createLinearGradient(0, 0, 0, y0); for (const [at, c] of [[0, C.sky], [.4, '#3a1a45'], [.72, '#8a3357'], [1, '#e8703f']]) air.addColorStop(at, c);
+    g.fillStyle = air; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f6dcea'; stars.forEach((s, i) => { g.globalAlpha = .35 + .6 * Math.abs(Math.sin(t * .8 + i)); g.fillRect(s.x * w, s.y * y0 * .6, s.a * 1.3, s.a * 1.3); }); g.globalAlpha = 1;
+    g.save(); g.translate(x0, y0); g.scale(k, k);
+    const L = -x0 / k - 10, E = (w - x0) / k + 10, B = (h - y0) / k + 10; // the screen's left, right and bottom edges out here
+
+    // sun, with a small moon crossing it
+    glow(0, -190, 330, '255,150,90', .5); oval(g, 0, -190, 150, 150, '#ff9a5c'); oval(g, -8, -196, 136, 136, '#ffb876');
+    oval(g, 104, -282, 27, 27, '#8a3357'); oval(g, 99, -286, 21, 21, '#b04f68');
+    // far and near cliffs
+    const ridge = (y, tall, gap, f, n) => { const top = []; for (let i = Math.floor(L / gap) - 1; i * gap < E + gap; i++) { const v = y - tall * (.35 + .65 * Math.abs(Math.sin(i * 2.4 + n))); top.push([i * gap, v + 9], [i * gap + gap * .16, v], [i * gap + gap * .62, v + 3], [i * gap + gap * .78, y - tall * .16]); } fill(f, [L, B], ...top, [E, B]); };
+    ridge(-52, 96, 78, '#a8405a', 1); ridge(-34, 62, 104, '#7a2f58', 4);
+    // the horde coming over the hill: dark shapes with lit eyes
+    oval(g, 0, 240, Math.max(520, E * 1.35, -L * 1.35), 278, '#54264f');
+    for (let i = 0; i < 40; i++) { const x = (i - 19.5) * 25 + Math.sin(i * 7) * 7; if (x < L - 20 || x > E + 20 || Math.abs(x) < 34) continue;
+      const y = -33 + x * x * .00042 + Math.sin(i * 5) * 5 - Math.abs(Math.sin(t * 3 + i * 1.7)) * 3, a = 11 + Math.abs(Math.sin(i * 3)) * 6;
+      oval(g, x, y, a, a * .8, '#2f1537'); for (const s of [-1, 1]) { g.strokeStyle = '#2f1537'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x + s * a * .7, y); g.lineTo(x + s * a * 1.35, y - 2); g.lineTo(x + s * a * 1.5, y + 9); g.stroke(); if (Math.sin(t * .9 + i * 2.1) > -.96) oval(g, x + s * 4, y - 1, 2, 2.3, C.eye); } }
+    oval(g, 0, 290, Math.max(560, E * 1.45, -L * 1.45), 296, C.ground);
+    for (const [x, y, a] of [[-150, 62, 42], [140, 74, 52], [-60, 118, 60], [250, 120, 60], [-270, 110, 56]]) oval(g, x, y, a, a * .3, C.patch);
+
+    // the base: reactor on one side, turret on the other
+    const put = (x, y, z, draw) => { g.save(); g.translate(x, y); g.scale(z, z); draw(); g.restore(); };
+    glow(-128, -28, 130, '79,211,255', .38); put(-128, 34, 1.02, () => this.core(g, t, 3));
+    put(134, 38, 1.15, () => this.turret(g, { level: 3, aim: -.5 + Math.sin(t * .7) * .25, kick: 0, pop: 0 }));
+    for (const o of [{ x: -188, y: 62, a: 15 }, { x: 186, y: 66, a: 19 }, { x: 78, y: 58, a: 9 }]) this.rock(g, o);
+
+    // the scrap heap he stands on
+    oval(g, 0, 58, 104, 22, C.shadow);
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 7 - row; i++) this.scrap(g, (i - (6 - row) / 2) * 27 + Math.sin(row * 9 + i * 5) * 5, 54 - row * 12, 2.1 - row * .08, Math.sin(row * 4 + i * 11) * .5);
+    this.hero(g, 0, 4, t);
+
+    // three bugs up close
+    const sway = i => Math.sin(t * 2.2 + i * 2) * 3;
+    this.face(g, Math.max(L + 48, -168), 118 + sway(0), 1.28, C.kinds.brute, t, .16);
+    this.face(g, Math.min(E - 44, 166), 122 + sway(1), 1.35, C, t + 1, -.16);
+    this.face(g, 8, 128 + sway(2), .92, C.kinds.spitter, t + 2, 0);
+    if (wide) { this.face(g, -300, 142 + sway(3), 1.05, C.kinds.runner, t + 3, .1); this.face(g, 330, 140 + sway(4), 1.1, C.kinds.splitter, t + 4, -.1); }
+    g.restore();
+    // embers drifting up, then shade where the title and buttons go
+    for (let i = 0; i < 22; i++) { const up = (t * (.03 + i % 5 * .008) + i * .37) % 1; g.globalAlpha = Math.sin(up * Math.PI) * .8; oval(g, (i * .618 % 1) * w + Math.sin(t + i) * 12, h * (1 - up), 1.4 + i % 3 * .6, 1.4 + i % 3 * .6, i % 3 ? '#ffb07c' : C.boltGlow); } g.globalAlpha = 1;
+    const side = wide ? g.createLinearGradient(0, 0, w * .55, 0) : g.createLinearGradient(0, h, 0, h * .7); side.addColorStop(0, 'rgba(20,11,28,.92)'); side.addColorStop(wide ? .5 : .6, 'rgba(20,11,28,.6)'); side.addColorStop(1, 'rgba(20,11,28,0)'); g.fillStyle = side; g.fillRect(0, 0, w, h);
+  },
+  // The marine up close, feet at x, y, about 190 tall.
+  hero(g, x, y, t) {
+    const b = Math.sin(t * 1.8) * 1.6, beat = t % 1.6, shot = beat < .5 && beat % .17 < .07 ? 1 : 0; g.save(); g.translate(x, y); g.lineCap = 'round';
+    // scrap on his back
+    for (let i = 0; i < 7; i++) this.scrap(g, -58 - i * 1.6, -62 - i * 15 + b, 2.9, i % 2 ? .09 : -.07);
+    box(g, -66, -98 + b, 34, 62, 13, '#8d7480'); box(g, -66, -98 + b, 34, 9, 4, C.trim);
+    // legs and boots
+    for (const s of [-1, 1]) { box(g, s * 21 - 14, -42, 28, 40, 11, s < 0 ? C.suitDark : '#a88f95'); box(g, s * 21 - 14, -30, 28, 9, 4, C.trim); box(g, s * 23 - 18, -13, 37, 18, 8, C.gun); box(g, s * 23 - 18, -13, 37, 6, 3, '#5a5068'); }
+    // body
+    box(g, -42, -106 + b, 84, 76, 26, C.suitDark); box(g, -42, -106 + b, 66, 74, 26, C.suit); box(g, -42, -52 + b, 84, 14, 2, C.trim); box(g, -9, -55 + b, 20, 20, 5, C.gun); oval(g, 1, -45 + b, 5.5, 5.5, C.boltGlow);
+    box(g, -28, -92 + b, 25, 17, 5, C.suitDark); for (const [i, c] of [C.trim, C.goo, C.boltGlow].entries()) oval(g, -22 + i * 6.6, -83.5 + b, 2.3, 2.3, c);
+    // helmet
+    g.strokeStyle = C.gun; g.lineWidth = 4; g.beginPath(); g.moveTo(-32, -176 + b); g.lineTo(-42, -204 + b); g.stroke(); oval(g, -42, -207 + b, 6, 6, Math.sin(t * 3) > 0 ? C.trim : '#a04a28');
+    oval(g, 2, -142 + b, 55, 51, C.suitDark); oval(g, -4, -147 + b, 49, 45, C.suit); oval(g, -28, -174 + b, 13, 6, '#fff', -.6);
+    box(g, -56, -156 + b, 14, 30, 7, C.trim); box(g, -56, -156 + b, 8, 30, 4, '#ffb07c');
+    oval(g, 19, -139 + b, 38, 31, C.gun); g.save(); g.beginPath(); g.ellipse(19, -139 + b, 34, 27, 0, 0, TAU); g.clip();
+    g.fillStyle = C.visor; g.fillRect(-20, -170 + b, 80, 60); oval(g, 20, -104 + b, 44, 19, '#16293d'); // bugs mirrored in the visor
+    for (const [i, vx] of [-3, 14, 33].entries()) { oval(g, vx, -122 + b, 8, 5.5, '#16293d'); for (const s of [-1, 1]) oval(g, vx + s * 2.6, -123 + b - i % 2, 1.4, 1.6, C.eye); }
+    oval(g, 7, -153 + b, 16, 7, C.visorLit, -.35); oval(g, 31, -158 + b, 4, 2.5, C.visorLit, -.2); g.restore();
+    // gun, held up to the right
+    g.save(); g.translate(12 - shot * 5, -74 + b); g.rotate(-.3);
+    box(g, -34, -4, 30, 17, 6, '#5a5068'); box(g, -10, -15, 82, 31, 8, C.gun); box(g, -10, -15, 82, 9, 5, '#5a5068'); box(g, 4, -23, 38, 11, 5, C.trim); box(g, 4, -23, 38, 4, 3, '#ffb07c'); box(g, 10, 13, 13, 17, 4, '#2a2433');
+    for (let i = 0; i < 3; i++) box(g, 26 + i * 11, -2, 6, 11, 2, C.boltGlow);
+    box(g, 70, -9, 25, 19, 4, '#5a5068'); box(g, 91, -11, 9, 23, 3, C.boltGlow);
+    if (beat < .62) { const go = beat % .17 / .17; g.globalAlpha = 1 - go * .6; box(g, 112 + go * 170, -4, 46, 9, 4, 'rgba(79,211,255,.45)'); box(g, 116 + go * 170, -2, 38, 5, 2, C.bolt); g.globalAlpha = 1; }
+    if (shot) { oval(g, 113, 0, 25, 16, 'rgba(79,211,255,.55)'); oval(g, 111, 0, 15, 9, '#fff'); }
+    g.restore();
+    // arms, over the gun
+    for (const [ax, ay, hx, hy, c] of [[36, -84, 58, -78, '#a88f95'], [-34, -84, 2, -63, C.suitDark]]) { g.strokeStyle = c; g.lineWidth = 22; g.beginPath(); g.moveTo(ax, ay + b); g.quadraticCurveTo((ax + hx) / 2, Math.max(ay, hy) + 17 + b, hx, hy + b); g.stroke(); oval(g, hx, hy + b, 13, 12.5, C.gun); oval(g, hx - 3, hy - 3 + b, 7, 5, '#5a5068'); }
+    oval(g, -37, -91 + b, 18, 17, C.trim); oval(g, -40, -95 + b, 12, 9, '#ffb07c');
+    g.restore();
+  },
+  // A bug seen from the front, about 80 wide. c holds its shell colours.
+  face(g, x, y, k, c, t, lean = 0) {
+    g.save(); g.translate(x, y); g.rotate(lean); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; oval(g, 0, 26, 50, 11, C.shadow);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const w = Math.sin(t * 5 + i * 2 + s) * 3; g.strokeStyle = C.leg; g.lineWidth = 7; g.beginPath(); g.moveTo(s * 24, -4 + i * 5); g.lineTo(s * (46 + i * 3), -24 + i * 13 + w); g.lineTo(s * (55 - i * 2), 14 + i * 7); g.stroke(); }
+    oval(g, 0, -10, 41, 36, c.shellDark); oval(g, 0, -13, 37, 31, c.shell); g.strokeStyle = c.shellDark; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -44); g.lineTo(0, -10); g.stroke();
+    oval(g, -19, -31, 10, 5, c.shellLit, -.6); for (const [dx, dy, r] of [[22, -28, 4.5], [28, -17, 3], [-29, -16, 3]]) oval(g, dx, dy, r, r * .8, c.shellDark);
+    oval(g, 0, 6, 29, 21, c.shellDark);
+    for (const s of [-1, 1]) { g.strokeStyle = c.shellDark; g.lineWidth = 4; g.beginPath(); g.moveTo(s * 12, -10); g.quadraticCurveTo(s * 17, -44, s * 31, -48 + Math.sin(t * 3 + s) * 3); g.stroke(); oval(g, s * 31, -48 + Math.sin(t * 3 + s) * 3, 4.5, 4.5, c.shellLit);
+      const shut = t % 4.3 < .13 ? .12 : 1; oval(g, s * 13, 1, 11, 11 * shut, C.eye); oval(g, s * 11, 2, 4.5, 6.5 * shut, C.sky); if (shut === 1) oval(g, s * 11 - 2, -1.5, 2, 2, '#fff');
+      g.strokeStyle = c.shellDark; g.lineWidth = 5; g.beginPath(); g.moveTo(s * 3, -13); g.lineTo(s * 23, -13 - 5); g.stroke(); // angry brow
+      const bite = Math.sin(t * 4) * 2; g.fillStyle = C.suit; g.beginPath(); g.moveTo(s * 15, 18); g.quadraticCurveTo(s * (21 + bite), 34, s * (4 + bite), 36); g.quadraticCurveTo(s * 11, 28, s * 7, 20); g.fill(); }
+    g.restore();
   },
   // An explosion. k runs from 0 to 1; beam is true for the airstrike.
   ring(g, r, k, beam) {

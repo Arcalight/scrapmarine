@@ -2,6 +2,7 @@
 const K = CONFIG, T = THEME, sfx = SOUND.play, TAU = Math.PI * 2, $ = id => document.getElementById(id);
 const cv = $('view'), g = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let room = [0, 0]; // where the home screen's title ends and its buttons begin
 let W = 1, H = 1, S = 1, mode = 'stick', paused = false, last = 0, clock = 0, shake = 0, nextId = 1;
 let m, bugs, born = [], spits = [], bolts, bits, kills, time, spawnIn, started, target = null, best = 0;
 let scrap, carry, stock, coins, line, flying, handIn, serveIn, lesson, selling = 0; // stock: scrap in the trader's crate; lesson: 0 move, 1 pick up, 2 sell, 3 build, 4 done
@@ -355,7 +356,9 @@ function hud() {
 function at(o, draw) { g.save(); g.translate(o.x, o.y); draw(); g.restore(); }
 function render() {
   const D = cv.width / W, sh = calm ? 0 : shake, ox = (Math.random() - .5) * sh, oy = (Math.random() - .5) * sh;
-  g.setTransform(D, 0, 0, D, 0, 0); T.sky(g, W, H, m.x, m.y);
+  g.setTransform(D, 0, 0, D, 0, 0); 
+  if (onHome()) return T.home(g, W, H, calm ? 2.6 : clock, ...room);
+  T.sky(g, W, H, m.x, m.y);
   g.translate(W / 2 + ox, H / 2 + oy); g.scale(S, S); g.translate(-m.x, -m.y + 10);
   const hw = W / 2 / S, hh = H / 2 / S, seen = (o, r) => Math.abs(o.x - m.x) < hw + r && Math.abs(o.y - m.y) < hh + r + 10;
   T.ground(g, seen);
@@ -410,8 +413,9 @@ function frame(now) {
 }
 function resize() {
   const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width || 1; H = r.height || 1;
-  cv.width = Math.round(W * d); cv.height = Math.round(H * d); S = Math.min(K.world.maxZoom, Math.min(W, H) / K.world.viewWidth);
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d); S = Math.min(K.world.maxZoom, Math.min(W, H) / K.world.viewWidth); measure();
 }
+function measure() { if (!$('home').hidden) room = [$('homeTitle').getBoundingClientRect().bottom, $('homeFoot').getBoundingClientRect().top]; else if (!room[1]) room = [H * .24, H * .76]; }
 
 function setMode(v) {
   mode = v; target = null; stick.on = false; save('sd-mode', v);
@@ -433,9 +437,11 @@ function shop() {
   }));
 }
 function buy(k) { const n = meta[k] || 0, cost = perkCost(k); if (!cost || meta.alloy < cost) return; meta.alloy -= cost; meta[k] = n + 1; sfx('buy'); saveMeta(); reset(); shop(); }
-function openStart() { reset(); shop(); showBest(); pause(false); paused = true; $('start').hidden = false; $('startScroll').scrollTop = 0; $('play').focus({ preventScroll: true }); }
-function play() { reset(); $('start').hidden = true; paused = false; }
-function pause(v) { if (!$('start').hidden || (v && over)) return; paused = v; $('menu').hidden = !v; stick.on = false; keys.clear(); if (v) $('resume').focus(); }
+const onHome = () => !$('home').hidden || !$('start').hidden; // the home picture is showing instead of the game
+function openHome() { openStart(); $('start').hidden = true; $('homeBest').textContent = T.text.homeBest(bestWave(), diffName()); $('homeAlloy').textContent = T.text.alloy(meta.alloy); $('home').hidden = false; measure(); }
+function openStart() { reset(); shop(); showBest(); pause(false); paused = true; $('home').hidden = true; $('start').hidden = false; $('startScroll').scrollTop = 0; $('play').focus({ preventScroll: true }); }
+function play() { reset(); $('start').hidden = $('home').hidden = true; paused = false; }
+function pause(v) { if (onHome() || (v && over)) return; paused = v; $('menu').hidden = !v; stick.on = false; keys.clear(); if (v) $('resume').focus(); }
 const sounds = [...document.querySelectorAll('[data-sound]')];
 function setSound(kind, v) { SOUND.set(kind, v); save('sd-' + kind, v ? 'on' : 'off'); for (const b of sounds) if (b.dataset.sound === kind) { b.setAttribute('aria-pressed', v); b.lastElementChild.textContent = v ? 'on' : 'off'; } }
 function aimTap(e) {
@@ -460,7 +466,7 @@ addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden && started) pause(true); });
 $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('restart').onclick = () => { bank(); openStart(); }; $('play').onclick = play; for (const b of diffs) b.onclick = () => setDiff(b.dataset.diff);
-$('again').onclick = openStart;
+$('again').onclick = $('setup').onclick = openStart; $('back').onclick = openHome; $('homePlay').onclick = play;
 // Emergency buttons act on touch: phones send no click for a second finger while the first one steers. A click with detail 0 comes from the keyboard.
 for (const k of ['airstrike', 'repair']) { $(k).onpointerdown = e => { if (!e.button) callHelp(k); }; $(k).onclick = e => { if (!e.detail) callHelp(k); }; }
 for (const b of sounds) b.onclick = () => setSound(b.dataset.sound, !SOUND.on[b.dataset.sound]);
@@ -474,7 +480,7 @@ function start(d) {
   best = +load('sd-best', 0) || 0; setDiff(d?.diff ?? load('sd-diff', 'medium')); reset(); setMode(load('sd-mode', 'stick') === 'tap' ? 'tap' : 'stick');
   if (d && d.m) { m = d.m; bugs = d.bugs.map(b => ({ r: K.bug.radius, power: 1, scrap: 1, ...b })); kills = d.kills; time = d.time; nextId = d.nextId; started = d.started; if (d.line) { ({ scrap, carry, coins, line, lesson } = d); stock = d.stock || 0; } if (d.pads) { blocks.length = 2; pads = pads.map((p, i) => ({ ...p, ...d.pads[i], ...K.pads[i] })); for (const p of pads) if (p.type === 'turret' && p.level) block(p); }
     if (d.core) ({ core, sides, over } = d); if (d.wave) ({ wave, spawnIn } = d); if (d.used) ({ used, drones } = d); if (d.banked !== undefined) ({ revives } = d), banked = d.banked === true ? earned() : +d.banked; if (over) showEnd(); teach(); $('downMsg').hidden = !m.down; hud(); if (started) pause(true); hud(); }
-  if (!started) openStart();
+  if (!started) openHome();
   resize(); requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(() => ({ m, bugs, kills, time, nextId, started, scrap, carry, stock, coins, line, lesson, pads, core, sides, over, wave, spawnIn, diff, revives, banked, used, drones: drones.map(o => ({ ...o, goal: null })) }));
