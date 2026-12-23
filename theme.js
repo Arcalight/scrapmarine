@@ -27,7 +27,7 @@ window.THEME = {
   text: { down: 'Marine down', pick: 'Walk over scrap to pick it up', carry: 'Stand on the trader\'s pad to sell your scrap', full: 'Full', build: 'Stop on a turret pad to build it',
     wave: n => 'Wave ' + n, start: (n, type) => 'Wave ' + n + (type ? ': ' + THEME.text.types[type] : ''), clear: (n, bonus) => 'Wave ' + n + (bonus ? '! +' + bonus + ' alloy' : ' clear!'),
     next: (n, s, type) => (type ? THEME.text.types[type] + ' wave' : 'Wave ' + n) + ' in ' + s, types: { rush: 'Rush', armored: 'Armored', swarm: 'Swarm' }, bestWave: (n, d) => `Best on ${d}: wave ${n}`,
-    left: n => n + ' left',
+    left: n => n + ' left', nextWave: 'Next wave', startWave: n => 'Start wave ' + n, fromTitle: 'Start at wave', fromLater: n => `Reach wave ${n} to unlock later starts.`,
     alloy: n => n + ' alloy', earned: n => '+' + n + ' alloy', maxed: 'Maxed',
     revives: n => n ? n + (n === 1 ? ' revive' : ' revives') + ' left' : 'No revives left',
     perks: { health: ['Tougher suit', n => `+${n} health`], damage: ['Hotter gun', n => `+${Math.round(n * 100)}% gun damage`], reactor: ['Reactor shell', n => `+${n} reactor health`],
