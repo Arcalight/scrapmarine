@@ -31,7 +31,7 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 6. Reactor health and game over. Reactor upgrades add health and a long-range gun.
 7. Endless waves with a 12-second break between them and a wave counter. The first ten have their own lines in `config.js`; after that `endless` grows bug numbers and health every wave. There is no win screen: every 10th wave pays bonus alloy, and the best wave is remembered per difficulty. An arrow points to the last few bugs when they are off screen.
 8. Easy, medium and hard, picked on the start screen and remembered. Coins only go into a pad while the marine stands still.
-9. Roguelike runs: one revive, then a knockdown or a dead reactor ends the run. Cleared waves pay alloy, which buys permanent upgrades on the start screen (`perks` in `config.js`, saved in the browser as `sd-meta`).
+9. Roguelike runs: one revive, then a knockdown or a dead reactor ends the run. Cleared waves pay alloy, which buys permanent upgrades on the start screen (`perks` in `config.js`, saved in the browser as `sd-meta`). Alloy is saved after every cleared wave, so closing the page loses the run but not its alloy.
 10. Sound effects and light background music with drums during waves. Separate on/off buttons on the start screen and pause menu, remembered in the browser.
 11. Fast drop-off: the marine empties his whole load into the trader's crate in about a second and can leave; customers keep buying from the crate and the coins fly to him.
 12. Runners (fast, weak) and brutes (slow, tough), plus Rush, Armored and Swarm waves (`waves.types` in `config.js`). Waves 5 and 8 are variations, then every second wave from 12.
@@ -39,7 +39,7 @@ Live at https://arcalight.github.io/scrapmarine/, deployed from `main` by GitHub
 14. Turret levels 4 and 5: the player picks fast, long range or splash per turret from buttons that appear while standing on the pad (`turret.kinds`).
 15. The damage pad goes on to faster fire, a double shot and piercing shots. Walls have two shock levels that hurt bugs as they bite.
 16. Collector drone pad: drones bring loose scrap to the trader. Turret crates still need the marine.
-17. Emergency buys from wave 8: Airstrike and Repair buttons on the right edge (Q and E on a keyboard). The price rises with each use in a run (`emergency`).
+17. Emergency buys from wave 8: Airstrike and Repair buttons at the bottom right (Q and E on a keyboard). They act on touch, not click, so they work while the other thumb steers. The price rises with each use in a run (`emergency`).
 18. More alloy upgrades: turret power, stronger walls, head start (turrets already built) and free airstrikes. Once every upgrade is maxed, five of them sell endless ranks (`rank` and `ranks` in `config.js`).
 
 ## Next
