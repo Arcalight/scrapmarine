@@ -84,8 +84,8 @@ function spend(dt) {
 function turrets(dt) {
   for (const p of pads) {
     p.pop = Math.max(0, p.pop - dt); p.kick = Math.max(0, p.kick - dt * 9); p.fire -= dt; if (!p.level || (p.type !== 'turret' && p.type !== 'reactor')) continue;
-    const L = Math.min(2, p.level - 1), big = p.type === 'reactor', G = gun(p), c = big ? { x: 0, y: 0 } : mount(p), lift = big ? 62 : 36; let near = null, nd = G.range;
-    for (const b of bugs) { const d = dist(c, b); if (b.hp > 0 && d < nd) { nd = d; near = b; } }
+    const L = Math.min(2, p.level - 1), big = p.type === 'reactor', G = gun(p), c = big ? { x: 0, y: 0 } : mount(p), lift = big ? 62 : 36; let near = null, nd = Infinity;
+    for (const b of bugs) { const d = Math.hypot(b.x, b.y) * (K.bug.kinds[b.kind]?.spit?.urgent ?? 1); if (b.hp > 0 && d < nd && dist(c, b) < G.range) { nd = d; near = b; } } // of the bugs in range, the one closest to the reactor
     if (!near) continue; p.aim = Math.atan2(near.y - c.y + lift, near.x - c.x);
     if (p.fire <= 0) { p.fire = G.fireEvery; p.kick = 1; sfx(big ? 'cannon' : 'turret', loud(c)); bolts.push({ x: c.x + Math.cos(p.aim) * 24, y: c.y - lift + Math.sin(p.aim) * 24, dir: p.aim, left: G.range * 1.4, from: p, blast: G.blast, dmg: G.damage * boosted(p) * (big ? 1 : 1 + perk('turret')), big: (big ? 1.5 : .8) + L * .25 }); }
   }
